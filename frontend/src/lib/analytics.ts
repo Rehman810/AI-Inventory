@@ -41,7 +41,7 @@ function dayKey(iso: string) {
   }).format(new Date(iso));
 }
 
-function toneFor(qty: number): StockHealth {
+export function stockTone(qty: number): StockHealth {
   if (qty <= LOW) return "low";
   if (qty <= WATCH) return "watch";
   return "healthy";
@@ -90,7 +90,7 @@ export function summarizeShop(inventory: InventoryItem[], history: HistoryEntry[
         unit: item.unit,
         supplier: item.supplier,
         share: Math.round((item.quantity / peak) * 100),
-        tone: toneFor(item.quantity),
+        tone: stockTone(item.quantity),
       })),
     recent: [...history]
       .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))

@@ -19,7 +19,6 @@ const desktopTabs = [
   { href: "/desk/bills", label: "Bill", hint: "Maal Aaya / Bika", icon: ShoppingBag },
   { href: "/desk/board", label: "Board", hint: "Status & alerts", icon: LayoutDashboard },
   { href: "/desk/stock", label: "Stock", hint: "On the shelf", icon: Package },
-  { href: "/desk/ask", label: "Ask", hint: "Customer chat", icon: MessageSquare },
   { href: "/desk/scan", label: "Scan", hint: "Barcode lookup", icon: ScanLine },
 ];
 
@@ -35,9 +34,8 @@ const hints: Record<string, string> = {
   "/desk/board": "Status, mix, alerts, and today’s book",
   "/desk/stock": "What’s on the shelf",
   "/desk/bills": "Scan a bill, check the lines, then confirm",
-  "/desk/ask": "Customers only hear availability",
   "/desk/scan": "Look up a line by barcode",
-  "/desk/more": "Board, ask, scan",
+  "/desk/more": "Board and scan",
 };
 
 function isActive(pathname: string, href: string) {
@@ -46,7 +44,6 @@ function isActive(pathname: string, href: string) {
     return (
       pathname === "/desk/more" ||
       pathname.startsWith("/desk/board") ||
-      pathname.startsWith("/desk/ask") ||
       pathname.startsWith("/desk/scan")
     );
   }

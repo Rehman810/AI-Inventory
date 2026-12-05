@@ -1,8 +1,18 @@
 "use client";
 
+import { Camera, Minus, Package, Plus, ScanLine } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { stockTone } from "@/lib/analytics";
 import type { InventoryItem } from "@/lib/types";
 import { useShop } from "./shop-provider";
+
+const DEMO_CODES: ReadonlyArray<{ label: string; code: string }> = [
+  { label: "Pepsi", code: "6281001763204" },
+  { label: "Aquafina", code: "90410268" },
+  { label: "Atta", code: "8901030865420" },
+  { label: "Oil", code: "6281007021458" },
+  { label: "Red Bull", code: "90162602" },
+];
 
 type Detector = {
   detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
@@ -14,6 +24,7 @@ export function ScanPanel() {
   const [hit, setHit] = useState<InventoryItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cameraOn, setCameraOn] = useState(false);
+  const [looking, setLooking] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -26,13 +37,17 @@ export function ScanPanel() {
   async function lookup(value: string) {
     const next = value.trim();
     if (!next) return;
+    setLooking(true);
     setError(null);
     try {
       const item = await scanBarcode(next);
       setHit(item);
+      setCode(next);
     } catch (err) {
       setHit(null);
-      setError(err instanceof Error ? err.message : "No match.");
+      setError(err instanceof Error ? err.message : "No match on the shelf.");
+    } finally {
+      setLooking(false);
     }
   }
 
@@ -41,7 +56,7 @@ export function ScanPanel() {
     const DetectorCtor = (window as unknown as { BarcodeDetector?: new (opts: { formats: string[] }) => Detector })
       .BarcodeDetector;
     if (!DetectorCtor) {
-      setError("This browser has no barcode camera. Type a code instead — try 6281001763204.");
+      setError("This browser has no barcode camera. Type a code below — try Pepsi’s demo chip.");
       return;
     }
     try {
@@ -79,21 +94,32 @@ export function ScanPanel() {
     }
   }
 
-  const live = hit ? inventory.find((row) => row.id === hit.id) ?? hit : null;
+  function stopCamera() {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setCameraOn(false);
+  }
+
+  const live = hit ? (inventory.find((row) => row.id === hit.id) ?? hit) : null;
+  const tone = live ? stockTone(live.quantity) : null;
+  const accent = live?.accent ?? "#16325a";
 
   return (
-    <section className="min-h-0 flex-1 overflow-y-auto bg-[linear-gradient(180deg,#fffdf8_0%,#f4f1ea_100%)]">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-5">
-        <header>
-          <h2 className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-            Barcode
-          </h2>
-          <p className="mt-1 font-display text-[22px] font-semibold text-[var(--color-ink)]">
-            Look up a line, then tap +/−
-          </p>
+    <section className="scan-canvas">
+      <div className="scan-inner">
+        <header className="dash-head">
+          <div className="min-w-0">
+            <p className="dash-kicker">
+              <ScanLine size={14} aria-hidden />
+              Barcode
+            </p>
+            <h1 className="dash-title">Look up a line, then tap +/−</h1>
+            <p className="dash-sub">Type the code on the pack or scan with the camera. Adjust qty without leaving the desk.</p>
+          </div>
         </header>
+
         <form
-          className="flex gap-2"
+          className="scan-form"
           onSubmit={(event) => {
             event.preventDefault();
             void lookup(code);
@@ -107,52 +133,80 @@ export function ScanPanel() {
             value={code}
             onChange={(event) => setCode(event.target.value)}
             placeholder="6281001763204"
-            className="h-12 min-w-0 flex-1 rounded-2xl border border-[var(--color-border)] bg-white px-4 font-mono text-[15px]"
+            className="scan-input"
+            inputMode="numeric"
+            autoComplete="off"
           />
-          <button
-            type="submit"
-            className="h-12 rounded-2xl bg-[var(--color-ink)] px-4 font-display text-[14px] font-semibold text-white"
-          >
-            Find
+          <button type="submit" disabled={looking} className="scan-find">
+            {looking ? "Finding…" : "Find"}
           </button>
         </form>
+
         <button
           type="button"
-          onClick={() => void startCamera()}
-          className="min-h-12 rounded-2xl border border-[var(--color-border)] bg-white font-semibold text-[var(--color-ink)]"
+          onClick={() => (cameraOn ? stopCamera() : void startCamera())}
+          className={`scan-camera ${cameraOn ? "is-live" : ""}`}
         >
-          {cameraOn ? "Scanning…" : "Open camera"}
+          <Camera size={18} aria-hidden />
+          {cameraOn ? "Stop camera" : "Open camera"}
         </button>
-        <video ref={videoRef} className={`w-full rounded-2xl ${cameraOn ? "block" : "hidden"}`} muted playsInline />
+
+        <video ref={videoRef} className={`scan-video ${cameraOn ? "is-on" : ""}`} muted playsInline />
+
+        <div className="scan-demos">
+          <p className="scan-demos-label">Demo codes</p>
+          <div className="scan-demo-chips">
+            {DEMO_CODES.map((row) => (
+              <button
+                key={row.code}
+                type="button"
+                onClick={() => void lookup(row.code)}
+                className="scan-demo-chip"
+              >
+                <span>{row.label}</span>
+                <span className="font-mono text-[11px] text-slate-500">{row.code}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         {error ? (
-          <p className="text-[13px] text-red-700" role="alert">
+          <p className="rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-800" role="alert">
             {error}
           </p>
         ) : null}
-        <p className="text-[12px] text-slate-500">
-          Demo codes: Pepsi 6281001763204 · Aquafina 90410268 · Atta 8901030865420 · Oil 6281007021458 · Red Bull 90162602
-        </p>
-        {live ? (
-          <article className="rounded-2xl border border-[var(--color-border)] bg-white p-4 shadow-[var(--shadow-sm)]">
-            <p className="font-display text-[18px] font-semibold text-[var(--color-ink)]">{live.name}</p>
-            <p className="mt-1 font-mono text-[28px] font-semibold">
-              {live.quantity}
-              <span className="ml-2 text-[12px] uppercase tracking-wider text-slate-500">{live.unit}</span>
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
+
+        {live && tone ? (
+          <article className="scan-hit">
+            <div className="scan-hit-head">
+              <span className="stock-swatch" style={{ background: accent }} aria-hidden>
+                <Package size={18} strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-[17px] font-semibold text-[var(--color-ink)]">{live.name}</p>
+                <p className="mt-0.5 font-mono text-[12px] text-slate-500">{live.barcode || code}</p>
+              </div>
+              <p className={`stock-qty-badge is-${tone}`}>
+                {live.quantity.toLocaleString("en-US")}
+                <span>{live.unit}</span>
+              </p>
+            </div>
+            <div className="scan-hit-actions">
               <button
                 type="button"
                 onClick={() => void adjustItem(live.id, -1)}
-                className="min-h-12 rounded-xl bg-[#fff4ec] font-semibold text-[var(--color-accent)]"
+                className="scan-adjust is-minus"
               >
-                Minus
+                <Minus size={18} aria-hidden />
+                Minus 1
               </button>
               <button
                 type="button"
                 onClick={() => void adjustItem(live.id, 1)}
-                className="min-h-12 rounded-xl bg-[var(--color-ink)] font-semibold text-white"
+                className="scan-adjust is-plus"
               >
-                Plus
+                <Plus size={18} aria-hidden />
+                Plus 1
               </button>
             </div>
           </article>

@@ -1,3 +1,5 @@
+import { BRAND_NAME } from "@/lib/brand";
+
 export function Logo({
   compact = false,
   large = false,
@@ -28,7 +30,7 @@ export function Logo({
             onDark ? "text-white" : "text-[var(--color-ink)]"
           } ${large ? "text-[18px]" : "text-[15px]"}`}
         >
-          Ledger AI
+          {BRAND_NAME}
         </span>
       )}
     </div>

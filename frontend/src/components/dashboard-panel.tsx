@@ -16,6 +16,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { summarizeShop, type ShopSummary } from "@/lib/analytics";
+import { BRAND_NAME } from "@/lib/brand";
 import { formatStamp } from "@/lib/format";
 import { useShop } from "./shop-provider";
 import { VoiceButton } from "./voice-button";
@@ -50,7 +51,7 @@ export function DashboardPanel() {
           <div className="min-w-0">
             <p className="dash-kicker">{today}</p>
             <h1 className="dash-title">
-              {loading ? "Opening the book…" : `${user?.shopName || "Ledger AI"} board`}
+              {loading ? "Opening the book…" : `${user?.shopName || BRAND_NAME} board`}
             </h1>
             {loading ? null : (
               <p className="dash-sub">
@@ -250,7 +251,14 @@ function BoardComposer() {
           onCapture={(_audio, _mime, transcript) => {
             setListening(false);
             const spoken = (transcript || draft).trim();
-            if (spoken) go(spoken);
+            if (spoken) {
+              setDraft(spoken);
+              setHint(null);
+              if (field.current) resize(field.current);
+              field.current?.focus();
+              return;
+            }
+            setHint("Nothing was heard. Hold the mic a moment, then tap it again to stop.");
           }}
         />
         <label className="sr-only" htmlFor="board-composer">

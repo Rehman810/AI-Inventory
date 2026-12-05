@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { describeAction, findItem, parseInventoryCommand } from "../parse-command";
 import type {
   AuthPayload,
@@ -20,7 +21,7 @@ type Store = {
   dayEnd: DayEndMark[];
 };
 
-const globalStore = globalThis as typeof globalThis & { __ledgerStoreV6?: Store };
+const globalStore = globalThis as typeof globalThis & { __ledgerStoreV7?: Store };
 
 function seedInventory(): InventoryItem[] {
   const now = new Date().toISOString();
@@ -94,14 +95,14 @@ function seedInventory(): InventoryItem[] {
 }
 
 export function getStore(): Store {
-  if (!globalStore.__ledgerStoreV6) {
-    globalStore.__ledgerStoreV6 = {
+  if (!globalStore.__ledgerStoreV7) {
+    globalStore.__ledgerStoreV7 = {
       users: [
         {
           id: "usr_demo",
           name: "Ayesha",
           email: "ayesha@shop.test",
-          shopName: "Matabl Corner",
+          shopName: BRAND_NAME,
           password: "ledger123",
         },
       ],
@@ -123,7 +124,7 @@ export function getStore(): Store {
       dayEnd: [],
     };
   }
-  return globalStore.__ledgerStoreV6;
+  return globalStore.__ledgerStoreV7;
 }
 
 export function id(prefix: string) {

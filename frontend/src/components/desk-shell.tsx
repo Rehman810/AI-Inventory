@@ -10,6 +10,7 @@ import {
   ScanLine,
   ShoppingBag,
 } from "lucide-react";
+import { BRAND_NAME } from "@/lib/brand";
 import { Logo } from "./logo";
 import { useShop } from "./shop-provider";
 
@@ -63,7 +64,7 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
         <Logo compact />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-[16px] font-semibold tracking-tight text-[var(--color-ink)]">
-            {loading ? "Opening book…" : user?.shopName || "Ledger AI"}
+            {loading ? "Opening book…" : user?.shopName || BRAND_NAME}
           </p>
           <p className="truncate text-[12px] text-slate-500">{hint}</p>
         </div>

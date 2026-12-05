@@ -134,11 +134,11 @@ textarea {
 
 .talk-canvas {
   position: relative;
+  z-index: 1;
   isolation: isolate;
   background:
-    radial-gradient(900px 380px at 50% 12%, rgba(37, 99, 235, 0.09), transparent 58%),
-    radial-gradient(720px 280px at 80% 80%, rgba(234, 88, 12, 0.08), transparent 55%),
-    linear-gradient(180deg, #fffdf8 0%, #f4f1ea 55%);
+    radial-gradient(680px 280px at 50% 0%, rgba(22, 50, 90, 0.04), transparent 70%),
+    #fbfcfe;
 }
 
 .talk-stage {
@@ -146,8 +146,69 @@ textarea {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  justify-content: center;
+  overflow: hidden;
+}
+
+.talk-hero {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: 0.75rem 0 0.25rem;
   overflow-y: auto;
+}
+
+.talk-orb {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: #fff;
+  box-shadow:
+    0 0 0 10px #eef2f6,
+    0 14px 28px rgba(22, 50, 90, 0.16);
+  cursor: pointer;
+  transition: transform 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+
+.talk-orb:hover {
+  transform: translateY(-1px);
+  background: #1b3a66;
+}
+
+.talk-orb:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.talk-orb.is-live {
+  background: var(--color-destructive);
+  box-shadow:
+    0 0 0 10px rgba(220, 38, 38, 0.12),
+    0 14px 28px rgba(220, 38, 38, 0.18);
+}
+
+.talk-chip {
+  min-height: 44px;
+  border: 1px solid #e6e9ef;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0.45rem 0.95rem;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #64748b;
+  cursor: pointer;
+  transition: border-color 200ms ease, color 200ms ease, background-color 200ms ease;
+}
+
+.talk-chip:hover {
+  border-color: #c9d0db;
+  color: var(--color-ink);
+  background: #fff;
 }
 
 .talk-stage.is-chat {
@@ -158,10 +219,6 @@ textarea {
   grid-template-areas:
     "thread"
     "composer";
-}
-
-.talk-hero {
-  flex: 0 0 auto;
 }
 
 .talk-thread {
@@ -202,16 +259,48 @@ textarea {
 }
 
 .composer-bar:focus-within {
-  border-color: rgba(37, 99, 235, 0.45);
+  border-color: #d5dbe6;
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.85) inset,
-    0 0 0 4px rgba(37, 99, 235, 0.1),
+    0 0 0 4px rgba(22, 50, 90, 0.05),
     0 16px 40px rgba(22, 50, 90, 0.12);
+}
+
+.composer-bar textarea:focus,
+.composer-bar textarea:focus-visible,
+.composer-bar input:focus,
+.composer-bar input:focus-visible {
+  outline: none;
 }
 
 .composer-bar.is-listening {
   border-color: rgba(220, 38, 38, 0.35);
   box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.1), 0 14px 40px rgba(22, 50, 90, 0.1);
+}
+
+.composer-bar.talk-bar {
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.15rem;
+  border: 1px solid #e7ebf2;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(22, 50, 90, 0.04),
+    0 10px 28px rgba(22, 50, 90, 0.06);
+  backdrop-filter: none;
+}
+
+.composer-bar.talk-bar:focus-within {
+  border-color: #d5dbe6;
+  box-shadow:
+    0 0 0 4px rgba(22, 50, 90, 0.05),
+    0 12px 28px rgba(22, 50, 90, 0.08);
+}
+
+.composer-bar.talk-bar.is-listening {
+  border-color: rgba(220, 38, 38, 0.35);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.1), 0 10px 28px rgba(22, 50, 90, 0.06);
 }
 
 .eyebrow {

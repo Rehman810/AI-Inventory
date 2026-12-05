@@ -1,8 +1,9 @@
-import { describeAction, parseInventoryCommand } from "../parse-command";
+import { describeAction, findItem, parseInventoryCommand } from "../parse-command";
 import type {
   AuthPayload,
   ChatMessage,
   ChatTurnResponse,
+  DayEndMark,
   HistoryEntry,
   InventoryItem,
   User,
@@ -14,9 +15,12 @@ type Store = {
   inventory: InventoryItem[];
   history: HistoryEntry[];
   messages: ChatMessage[];
+  customerMessages: ChatMessage[];
+  billFingerprints: string[];
+  dayEnd: DayEndMark[];
 };
 
-const globalStore = globalThis as typeof globalThis & { __ledgerStoreV4?: Store };
+const globalStore = globalThis as typeof globalThis & { __ledgerStoreV6?: Store };
 
 function seedInventory(): InventoryItem[] {
   const now = new Date().toISOString();
@@ -28,6 +32,24 @@ function seedInventory(): InventoryItem[] {
       unit: "pcs",
       supplier: "John Matabl",
       updatedAt: now,
+      aliases: ["pepsi", "pepsi bottle"],
+      barcode: "6281001763204",
+      popular: true,
+      accent: "#16325a",
+      reorderQty: 24,
+    },
+    {
+      id: "inv_aqua",
+      name: "Aquafina Bottles",
+      quantity: 18,
+      unit: "pcs",
+      supplier: "Nestle Route",
+      updatedAt: now,
+      aliases: ["aquafina", "aqua", "water"],
+      barcode: "90410268",
+      popular: true,
+      accent: "#2563eb",
+      reorderQty: 24,
     },
     {
       id: "inv_atta",
@@ -36,6 +58,11 @@ function seedInventory(): InventoryItem[] {
       unit: "bags",
       supplier: "City Mills",
       updatedAt: now,
+      aliases: ["atta", "flour"],
+      barcode: "8901030865420",
+      popular: true,
+      accent: "#c4a35a",
+      reorderQty: 10,
     },
     {
       id: "inv_oil",
@@ -44,13 +71,31 @@ function seedInventory(): InventoryItem[] {
       unit: "cans",
       supplier: "Rafiq Traders",
       updatedAt: now,
+      aliases: ["oil", "cooking oil"],
+      barcode: "6281007021458",
+      popular: true,
+      accent: "#ea580c",
+      reorderQty: 8,
+    },
+    {
+      id: "inv_redbull",
+      name: "Red Bull",
+      quantity: 4,
+      unit: "pcs",
+      supplier: "John Matabl",
+      updatedAt: now,
+      aliases: ["red bull", "redbull"],
+      barcode: "90162602",
+      popular: true,
+      accent: "#16325a",
+      reorderQty: 12,
     },
   ];
 }
 
-function getStore(): Store {
-  if (!globalStore.__ledgerStoreV4) {
-    globalStore.__ledgerStoreV4 = {
+export function getStore(): Store {
+  if (!globalStore.__ledgerStoreV6) {
+    globalStore.__ledgerStoreV6 = {
       users: [
         {
           id: "usr_demo",
@@ -73,12 +118,15 @@ function getStore(): Store {
         },
       ],
       messages: [],
+      customerMessages: [],
+      billFingerprints: [],
+      dayEnd: [],
     };
   }
-  return globalStore.__ledgerStoreV4;
+  return globalStore.__ledgerStoreV6;
 }
 
-function id(prefix: string) {
+export function id(prefix: string) {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
@@ -91,10 +139,9 @@ function publicUser(user: User & { password: string }): User {
   };
 }
 
-function upsertStock(itemName: string, delta: number, supplier?: string) {
+export function upsertStock(itemName: string, delta: number, supplier?: string) {
   const store = getStore();
-  const key = itemName.toLowerCase();
-  const existing = store.inventory.find((row) => row.name.toLowerCase() === key);
+  const existing = findItem(store.inventory, itemName);
   const now = new Date().toISOString();
   if (existing) {
     existing.quantity = Math.max(0, existing.quantity + delta);
@@ -228,16 +275,14 @@ export function mockChatTurn(
     historyId: history.id,
   };
 
-  const match = parsed.item
-    ? store.inventory.find(
-        (row) => row.name.toLowerCase() === parsed.item!.toLowerCase(),
-      )
-    : undefined;
+  const match = parsed.item ? findItem(store.inventory, parsed.item) : undefined;
 
   let assistantText = result;
   if (parsed.type === "QUERY") {
     assistantText = match
-      ? `${match.name}: ${match.quantity} ${match.unit} on the shelf.`
+      ? /kitn|bachi|hai/i.test(text)
+        ? `${match.name} ki ${match.quantity} ${match.unit} bachi hain.`
+        : `${match.name}: ${match.quantity} ${match.unit} on the shelf.`
       : parsed.item
         ? `I do not have ${parsed.item} on the books yet.`
         : "Ask me about a specific item.";

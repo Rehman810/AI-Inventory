@@ -39,12 +39,19 @@ export type InventoryItem = {
   unit: string;
   supplier?: string;
   updatedAt: string;
+  aliases?: string[];
+  barcode?: string;
+  popular?: boolean;
+  accent?: string;
+  reorderQty?: number;
 };
+
+export type HistorySource = "text" | "voice" | "bill" | "tap" | "day-end" | "barcode";
 
 export type HistoryEntry = {
   id: string;
   createdAt: string;
-  source: "text" | "voice";
+  source: HistorySource;
   transcript: string;
   action: ParsedAction;
   result: string;
@@ -69,6 +76,80 @@ export type ChatTurnResponse = {
   parsedAction: ParsedAction;
   inventory: InventoryItem[];
   history: HistoryEntry[];
+};
+
+export type BillKind = "MAAL_AAYA" | "MAAL_BIKA";
+
+export type BillWarningCode =
+  | "WRONG_TYPE"
+  | "DUPLICATE"
+  | "UNKNOWN_ITEM"
+  | "NEGATIVE_STOCK";
+
+export type BillWarning = {
+  code: BillWarningCode;
+  message: string;
+  lineId?: string;
+};
+
+export type BillLine = {
+  id: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  supplier?: string;
+  matchedId?: string;
+  before: number;
+  after: number;
+  unknown: boolean;
+};
+
+export type BillDraft = {
+  id: string;
+  kind: BillKind;
+  fileName: string;
+  fingerprint: string;
+  duplicate: boolean;
+  guessedKind?: BillKind;
+  supplier?: string;
+  lines: BillLine[];
+  warnings: BillWarning[];
+};
+
+export type DayEndStatus = "ok" | "low" | "empty";
+
+export type DayEndMark = {
+  itemId: string;
+  status: DayEndStatus;
+  updatedAt: string;
+};
+
+export type ShelfPhotoResult = {
+  summary: string;
+  suspects: Array<{ itemId: string; name: string; note: string }>;
+};
+
+export type ShopAlert = {
+  id: string;
+  tone: "low" | "watch" | "info";
+  title: string;
+  detail: string;
+  itemId?: string;
+};
+
+export type ReorderIdea = {
+  itemId: string;
+  name: string;
+  onHand: number;
+  suggestQty: number;
+  supplier?: string;
+};
+
+export type AlertsPayload = {
+  alerts: ShopAlert[];
+  reorders: ReorderIdea[];
+  eveningReminder: boolean;
+  reminderText: string;
 };
 
 export type ApiErrorBody = {

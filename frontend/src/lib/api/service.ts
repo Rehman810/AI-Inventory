@@ -1,4 +1,12 @@
-import type { AuthPayload, ChatTurnResponse, User } from "../types";
+import type {
+  AlertsPayload,
+  AuthPayload,
+  BillDraft,
+  BillKind,
+  ChatTurnResponse,
+  DayEndStatus,
+  User,
+} from "../types";
 import { backendFetch } from "./backend";
 import { isLiveBackend } from "./config";
 import {
@@ -12,6 +20,19 @@ import {
   mockMessages,
   mockRegister,
 } from "./mock";
+import {
+  mockAdjustStock,
+  mockAlerts,
+  mockConfirmBill,
+  mockCustomerAsk,
+  mockCustomerMessages,
+  mockDayEnd,
+  mockExtractBill,
+  mockLookupBarcode,
+  mockPreviewBill,
+  mockSetDayEnd,
+  mockShelfPhoto,
+} from "./shop-mock";
 
 export async function registerUser(input: {
   name: string;
@@ -118,4 +139,65 @@ export async function clearChatMessages(token?: string | null) {
     method: "DELETE",
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
+}
+
+export async function extractBill(kind: BillKind, fileName: string, size: number) {
+  if (!isLiveBackend()) return mockExtractBill({ kind, fileName, size });
+  return backendFetch("/bills/extract", {
+    method: "POST",
+    body: JSON.stringify({ kind, fileName, size }),
+  });
+}
+
+export async function previewBill(draft: BillDraft) {
+  if (!isLiveBackend()) return mockPreviewBill(draft);
+  return backendFetch("/bills/preview", { method: "POST", body: JSON.stringify(draft) });
+}
+
+export async function confirmBill(draft: BillDraft) {
+  if (!isLiveBackend()) return mockConfirmBill(draft);
+  return backendFetch("/bills/confirm", { method: "POST", body: JSON.stringify(draft) });
+}
+
+export async function adjustStock(itemId: string, delta: number) {
+  if (!isLiveBackend()) return mockAdjustStock(itemId, delta);
+  return backendFetch("/stock/adjust", {
+    method: "POST",
+    body: JSON.stringify({ itemId, delta }),
+  });
+}
+
+export async function fetchDayEnd() {
+  if (!isLiveBackend()) return mockDayEnd();
+  return backendFetch("/day-end");
+}
+
+export async function setDayEndMark(itemId: string, status: DayEndStatus) {
+  if (!isLiveBackend()) return mockSetDayEnd(itemId, status);
+  return backendFetch("/day-end", { method: "POST", body: JSON.stringify({ itemId, status }) });
+}
+
+export async function checkShelfPhoto(fileName: string) {
+  if (!isLiveBackend()) return mockShelfPhoto(fileName);
+  return backendFetch("/day-end/photo", { method: "POST", body: JSON.stringify({ fileName }) });
+}
+
+export async function fetchAlerts(): Promise<AlertsPayload> {
+  if (!isLiveBackend()) return mockAlerts();
+  return backendFetch("/alerts");
+}
+
+export async function customerAsk(text: string) {
+  if (!isLiveBackend()) return mockCustomerAsk(text);
+  return backendFetch("/customer/ask", { method: "POST", body: JSON.stringify({ text }) });
+}
+
+export async function fetchCustomerMessages() {
+  if (!isLiveBackend()) return mockCustomerMessages();
+  return backendFetch("/customer/messages");
+}
+
+export async function lookupBarcode(code: string) {
+  if (!isLiveBackend()) return mockLookupBarcode(code);
+  return backendFetch("/barcode/lookup", { method: "POST", body: JSON.stringify({ code }) });
 }

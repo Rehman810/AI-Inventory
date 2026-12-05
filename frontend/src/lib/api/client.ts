@@ -1,8 +1,14 @@
 import type {
+  AlertsPayload,
+  BillDraft,
+  BillKind,
   ChatMessage,
   ChatTurnResponse,
+  DayEndMark,
+  DayEndStatus,
   HistoryEntry,
   InventoryItem,
+  ShelfPhotoResult,
   User,
 } from "../types";
 
@@ -63,4 +69,47 @@ export const api = {
   },
   inventory: () => request<{ inventory: InventoryItem[] }>("/api/inventory"),
   history: () => request<{ history: HistoryEntry[] }>("/api/history"),
+  extractBill: (kind: BillKind, fileName: string, size: number) =>
+    request<BillDraft>("/api/bills/extract", {
+      method: "POST",
+      body: JSON.stringify({ kind, fileName, size }),
+    }),
+  previewBill: (draft: BillDraft) =>
+    request<BillDraft>("/api/bills/preview", {
+      method: "POST",
+      body: JSON.stringify(draft),
+    }),
+  confirmBill: (draft: BillDraft) =>
+    request<{ inventory: InventoryItem[]; history: HistoryEntry[]; bill: BillDraft }>(
+      "/api/bills/confirm",
+      { method: "POST", body: JSON.stringify(draft) },
+    ),
+  adjustStock: (itemId: string, delta: number) =>
+    request<{ item: InventoryItem; inventory: InventoryItem[]; history: HistoryEntry[] }>(
+      "/api/stock/adjust",
+      { method: "POST", body: JSON.stringify({ itemId, delta }) },
+    ),
+  dayEnd: () => request<{ marks: DayEndMark[] }>("/api/day-end"),
+  setDayEnd: (itemId: string, status: DayEndStatus) =>
+    request<{ marks: DayEndMark[] }>("/api/day-end", {
+      method: "POST",
+      body: JSON.stringify({ itemId, status }),
+    }),
+  shelfPhoto: (fileName: string) =>
+    request<ShelfPhotoResult>("/api/day-end/photo", {
+      method: "POST",
+      body: JSON.stringify({ fileName }),
+    }),
+  alerts: () => request<AlertsPayload>("/api/alerts"),
+  customerMessages: () => request<{ messages: ChatMessage[] }>("/api/customer/messages"),
+  customerAsk: (text: string) =>
+    request<ChatTurnResponse>("/api/customer/ask", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  lookupBarcode: (code: string) =>
+    request<{ item: InventoryItem }>("/api/barcode/lookup", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
 };

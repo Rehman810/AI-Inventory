@@ -17,7 +17,7 @@ const openSans = Open_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Ledger — talk your stock in",
+  title: "Ledger AI — talk your stock in",
   description: "Voice and chat inventory for the shop counter.",
 };
 

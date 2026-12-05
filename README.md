@@ -8,6 +8,7 @@ ai-inventory/
   backend/    API — add this later
 ```
 
+
 ## Run the frontend
 
 ```bash

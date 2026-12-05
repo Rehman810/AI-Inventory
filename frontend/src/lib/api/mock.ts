@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { describeAction, findItem, parseInventoryCommand } from "../parse-command";
 import type {
   AuthPayload,
@@ -20,7 +21,7 @@ type Store = {
   dayEnd: DayEndMark[];
 };
 
-const globalStore = globalThis as typeof globalThis & { __ledgerStoreV6?: Store };
+const globalStore = globalThis as typeof globalThis & { __ledgerStoreV7?: Store };
 
 function seedInventory(): InventoryItem[] {
   const now = new Date().toISOString();
@@ -94,14 +95,14 @@ function seedInventory(): InventoryItem[] {
 }
 
 export function getStore(): Store {
-  if (!globalStore.__ledgerStoreV6) {
-    globalStore.__ledgerStoreV6 = {
+  if (!globalStore.__ledgerStoreV7) {
+    globalStore.__ledgerStoreV7 = {
       users: [
         {
           id: "usr_demo",
           name: "Ayesha",
           email: "ayesha@shop.test",
-          shopName: "Matabl Corner",
+          shopName: BRAND_NAME,
           password: "ledger123",
         },
       ],
@@ -123,7 +124,7 @@ export function getStore(): Store {
       dayEnd: [],
     };
   }
-  return globalStore.__ledgerStoreV6;
+  return globalStore.__ledgerStoreV7;
 }
 
 export function id(prefix: string) {
@@ -236,6 +237,56 @@ export function mockMessages() {
 export function mockClearMessages() {
   getStore().messages = [];
   return { ok: true as const };
+}
+
+/** Keep the agent's reply in this session without changing the local shelf. */
+export function rememberAgentTurn(
+  text: string,
+  reply: string,
+  source: "text" | "voice" = "text",
+): ChatTurnResponse {
+  const store = getStore();
+  const now = new Date().toISOString();
+  const parsed = {
+    type: "QUERY" as const,
+    raw: text,
+    confidence: 1,
+  };
+  const history: HistoryEntry = {
+    id: id("his"),
+    createdAt: now,
+    source,
+    transcript: text,
+    action: parsed,
+    result: reply,
+  };
+  store.history.unshift(history);
+
+  const userMessage: ChatMessage = {
+    id: id("msg"),
+    role: "user",
+    content: text,
+    createdAt: now,
+    source,
+    transcript: source === "voice" ? text : undefined,
+    historyId: history.id,
+  };
+  const assistantMessage: ChatMessage = {
+    id: id("msg"),
+    role: "assistant",
+    content: reply,
+    createdAt: new Date().toISOString(),
+    historyId: history.id,
+  };
+  store.messages.push(userMessage, assistantMessage);
+
+  return {
+    userMessage,
+    assistantMessage,
+    parsedAction: parsed,
+    inventory: store.inventory,
+    history: mockHistory(),
+  };
 }
 
 export function mockChatTurn(

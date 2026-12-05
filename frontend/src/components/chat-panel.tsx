@@ -1,9 +1,8 @@
 "use client";
 
-import { ArrowUp, LoaderCircle, RotateCcw } from "lucide-react";
+import { ArrowUp, LoaderCircle, Mic, RotateCcw } from "lucide-react";
 import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState, ViewTransition } from "react";
 import { formatTime } from "@/lib/format";
-import { Logo } from "./logo";
 import { useShop } from "./shop-provider";
 import { VoiceButton } from "./voice-button";
 
@@ -22,10 +21,11 @@ export function ChatPanel({
   initialLine?: string | null;
   handoffId?: string | null;
 }) {
-  const { messages, sendText, sendVoice, sending, error, clearChat } = useShop();
+  const { messages, sendText, sending, error, clearChat } = useShop();
   const [draft, setDraft] = useState("");
   const [hint, setHint] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
+  const [micLive, setMicLive] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const dock = useRef<HTMLDivElement>(null);
@@ -39,11 +39,10 @@ export function ChatPanel({
   const started = thread.length > 0 || fromBoard;
   const handoffVisible =
     Boolean(initialLine) && !thread.some((message) => message.role === "user" && message.content === initialLine);
-  const canSend = Boolean(draft.trim()) && !sending;
 
   useEffect(() => {
     if (!initialLine) {
-      composer.current?.focus();
+      composer.current?.focus({ preventScroll: true });
       return;
     }
     const key = handoffId || initialLine;
@@ -107,26 +106,26 @@ export function ChatPanel({
 
   const composerFields = (
     <>
-      <div className={`composer-bar mx-auto w-full max-w-2xl ${listening ? "is-listening" : ""}`}>
+      <div className={`composer-bar talk-bar mx-auto w-full max-w-xl ${listening ? "is-listening" : ""}`}>
         <VoiceButton
+          buttonId="talk-mic"
+          variant="inline"
           disabled={sending}
+          onLive={setMicLive}
           onTranscript={(text) => {
             setListening(true);
             setDraft(text);
             setHint(null);
             if (composer.current) resize(composer.current);
           }}
-          onCapture={async (audio, mimeType, transcript) => {
+          onCapture={(_audio, _mimeType, transcript) => {
             setListening(false);
             const spoken = (transcript || draft).trim();
             if (spoken) {
-              await submitLine(spoken);
-              return;
-            }
-            if (audio && audio.size > 0) {
-              markDock();
-              setDraft("");
-              await sendVoice(audio, mimeType);
+              setDraft(spoken);
+              setHint(null);
+              if (composer.current) resize(composer.current);
+              composer.current?.focus();
               return;
             }
             setHint("Nothing was heard. Hold the mic a moment, then tap it again to stop.");
@@ -152,28 +151,24 @@ export function ChatPanel({
             }
           }}
           placeholder={listening ? "Listening…" : "Type a shop line…"}
-          className="max-h-32 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2.5 text-[15px] outline-none"
+          className="max-h-32 min-h-10 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-[15px] text-[var(--color-ink)] outline-none placeholder:text-slate-400"
         />
         <button
           type="submit"
           disabled={sending}
           aria-label="Send message"
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-white transition-[background-color,transform,box-shadow] duration-200 active:translate-y-px ${
-            canSend
-              ? "bg-[var(--color-accent)] shadow-[0_8px_18px_rgba(234,88,12,0.28)] hover:bg-[#c24a0a]"
-              : "bg-[var(--color-ink)] hover:bg-[#1b3a66]"
-          } disabled:opacity-50`}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--color-ink)] text-white transition-[background-color,transform] duration-200 hover:bg-[#1b3a66] active:translate-y-px disabled:opacity-50"
         >
           {sending ? <LoaderCircle size={16} className="animate-spin" /> : <ArrowUp size={18} />}
         </button>
       </div>
       <p
-        className={`mx-auto mt-3 max-w-2xl text-center text-[12px] ${
-          error || hint ? "text-[var(--color-destructive)]" : "text-slate-500"
+        className={`mx-auto mt-2.5 max-w-xl text-center text-[12px] ${
+          error || hint ? "text-[var(--color-destructive)]" : "text-slate-400"
         }`}
         role={error || hint ? "alert" : undefined}
       >
-        {error || hint || "Mic to speak · Enter to send"}
+        {error || hint || "Tap the mic to speak, or press Enter to send"}
       </p>
     </>
   );
@@ -186,25 +181,31 @@ export function ChatPanel({
         default="none"
       >
       <div className={`talk-stage ${started ? "is-chat" : ""}`}>
-        <div className="talk-hero px-4 pb-6 pt-4 text-center sm:px-6">
-          <div className="mx-auto flex max-w-xl flex-col items-center">
-            <p className="talk-rise d1 eyebrow">Voice or type · shelf updates live</p>
-            <div className="talk-rise d2 mt-4">
-              <Logo large />
-            </div>
-            <h1 className="talk-rise d3 mt-5 font-display text-[32px] font-semibold tracking-tight text-[var(--color-ink)] sm:text-[40px]">
+        <div className="talk-hero px-4 text-center sm:px-6">
+          <div className="mx-auto my-auto flex w-full max-w-xl flex-col items-center">
+            <button
+              type="button"
+              disabled={sending}
+              aria-pressed={micLive}
+              aria-label={micLive ? "Stop recording" : "Record a voice note"}
+              onClick={() => document.getElementById("talk-mic")?.click()}
+              className={`talk-rise d1 talk-orb ${micLive ? "is-live" : ""}`}
+            >
+              <Mic size={26} strokeWidth={1.75} aria-hidden />
+            </button>
+            <h1 className="talk-rise d2 mt-6 font-display text-[32px] font-bold tracking-tight text-[var(--color-ink)] sm:text-[42px]">
               Talk the stock in
             </h1>
-            <p className="talk-rise d4 mt-2 max-w-md text-[16px] leading-7 text-slate-600">
-              One shop line is enough. Say what arrived or sold — Ledger AI writes the shelf and the day book.
+            <p className="talk-rise d3 mt-3 max-w-md text-[15px] leading-6 text-slate-500 sm:text-[16px] sm:leading-7">
+              Say what arrived or sold. Ledger AI updates the shelf and writes the day book for you.
             </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <div className="mt-7 flex max-w-lg flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((line, index) => (
                 <button
                   key={line}
                   type="button"
                   onClick={() => submitLine(line)}
-                  className={`talk-rise chip d${index + 5}`}
+                  className={`talk-rise talk-chip d${index + 4}`}
                 >
                   {line}
                 </button>
@@ -214,16 +215,6 @@ export function ChatPanel({
         </div>
 
         <div ref={scroller} className="talk-thread overflow-x-hidden overflow-y-auto px-4 py-5 sm:px-6">
-          <div className="mx-auto mb-4 flex w-full min-w-0 max-w-2xl justify-end">
-            <button
-              type="button"
-              onClick={() => void clearChat()}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-white/80 px-3 text-[12px] font-semibold text-slate-600 backdrop-blur-sm transition-colors duration-200 hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
-            >
-              <RotateCcw size={13} aria-hidden />
-              New talk
-            </button>
-          </div>
           <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-4">
             {handoffVisible ? (
               <article className="talk-bubble-out w-fit max-w-[min(100%,34rem)] min-w-0 self-end">
@@ -289,6 +280,18 @@ export function ChatPanel({
                 : "talk-rise d8 pb-3"
           }`}
         >
+          {started ? (
+            <div className="mx-auto mb-2 flex w-full max-w-xl justify-end">
+              <button
+                type="button"
+                onClick={() => void clearChat()}
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-medium text-slate-500 transition-colors duration-200 hover:bg-slate-100/80 hover:text-[var(--color-ink)]"
+              >
+                <RotateCcw size={12} aria-hidden />
+                New talk
+              </button>
+            </div>
+          ) : null}
           <ViewTransition name="shop-composer" share="composer" default="none">
             <form onSubmit={onSubmit}>{composerFields}</form>
           </ViewTransition>

@@ -89,7 +89,7 @@ export function AskPanel() {
             onTranscript={(text) => setDraft(text)}
             onCapture={(_audio, _mime, transcript) => {
               const spoken = (transcript || draft).trim();
-              if (spoken) void submit(spoken);
+              if (spoken) setDraft(spoken);
             }}
           />
           <label className="sr-only" htmlFor="ask-line">

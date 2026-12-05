@@ -28,13 +28,19 @@ function speechCtor() {
 export function VoiceButton({
   disabled,
   lang = "ur-PK",
+  variant = "solid",
+  buttonId,
   onTranscript,
   onCapture,
+  onLive,
 }: {
   disabled?: boolean;
   lang?: string;
+  variant?: "solid" | "inline";
+  buttonId?: string;
   onTranscript?: (text: string) => void;
   onCapture: (audio: Blob | null, mimeType: string, transcript?: string) => void;
+  onLive?: (live: boolean) => void;
 }) {
   const [recording, setRecording] = useState(false);
   const [pending, setPending] = useState(false);
@@ -49,10 +55,17 @@ export function VoiceButton({
   const finishedRef = useRef(false);
   const captureRef = useRef(onCapture);
   const liveRef = useRef(onTranscript);
+  const onLiveRef = useRef(onLive);
   const langRef = useRef(lang);
   captureRef.current = onCapture;
   liveRef.current = onTranscript;
+  onLiveRef.current = onLive;
   langRef.current = lang;
+
+  function setLive(next: boolean) {
+    setRecording(next);
+    onLiveRef.current?.(next);
+  }
 
   useEffect(() => {
     return () => {
@@ -72,7 +85,7 @@ export function VoiceButton({
     if (finishedRef.current) return;
     finishedRef.current = true;
     stopTracks();
-    setRecording(false);
+    setLive(false);
     setPending(false);
     const transcript = transcriptRef.current.trim() || undefined;
     captureRef.current(blob && blob.size > 0 ? blob : null, type, transcript);
@@ -141,12 +154,12 @@ export function VoiceButton({
       }
 
       attachSpeech();
-      setRecording(true);
+      setLive(true);
       setSeconds(0);
       timerRef.current = window.setInterval(() => setSeconds((n) => n + 1), 1000);
     } catch (error) {
       stopTracks();
-      setRecording(false);
+      setLive(false);
       const message =
         error instanceof Error && error.message.includes("localhost")
           ? error.message
@@ -173,13 +186,16 @@ export function VoiceButton({
       <button
         type="button"
         aria-pressed={recording}
-        aria-label={recording ? "Stop recording and send" : "Record a voice note"}
+        aria-label={recording ? "Stop recording" : "Record a voice note"}
         disabled={disabled || pending}
         onClick={recording ? stop : start}
+        id={buttonId}
         className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-[background-color,box-shadow,color] duration-200 ${
           recording
             ? "bg-[var(--color-destructive)] text-white shadow-[0_0_0_4px_rgba(220,38,38,0.16)]"
-            : "bg-[#eef3f9] text-[var(--color-ink)] hover:bg-[#dfe8f4]"
+            : variant === "inline"
+              ? "bg-transparent text-slate-500 hover:bg-slate-100 hover:text-[var(--color-ink)]"
+              : "bg-[#eef3f9] text-[var(--color-ink)] hover:bg-[#dfe8f4]"
         } disabled:opacity-50`}
       >
         {pending ? (

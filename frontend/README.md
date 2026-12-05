@@ -13,7 +13,9 @@ Open [http://localhost:3000](http://localhost:3000). From the repo root you can 
 
 ## Connect a backend
 
-Leave `API_BASE_URL` empty to use the in-app mock. When the API in `../backend` is ready, set it in `.env.local`:
+Talk sends each line to the shop agent at `AGENT_CHAT_URL` (default `https://ai-inventory-pied.vercel.app/chat`) and shows `reply` in the thread. Set `AGENT_CHAT_URL=` empty to use the local mock replies instead.
+
+Leave `API_BASE_URL` empty to use the in-app mock for the rest of the desk. When the API in `../backend` is ready, set it in `.env.local`:
 
 ```
 API_BASE_URL=http://localhost:8000

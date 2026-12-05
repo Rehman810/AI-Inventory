@@ -6,7 +6,6 @@ import {
   ArrowRight,
   LayoutDashboard,
   Menu,
-  MessageSquare,
   Mic,
   Package,
   ScanLine,
@@ -64,16 +63,6 @@ const FEATURES = [
     copy: "Names, quantities, and the last time a line moved. The shelf stays a list you can scan with your eyes.",
     points: ["Live SKU count", "Supplier on the line", "Last movement, not a dump"],
     icon: Package,
-  },
-  {
-    id: "ask",
-    href: "/desk/ask",
-    label: "Ask",
-    kicker: "Customer counter",
-    title: "Customers only hear “available.”",
-    copy: "Hand them the ask desk. They learn if the item is there. Quantities and suppliers stay on your side of the counter.",
-    points: ["Availability answers only", "Urdu or English questions", "Your numbers stay private"],
-    icon: MessageSquare,
   },
   {
     id: "scan",
@@ -229,9 +218,9 @@ export function LandingPage() {
           <div className="mx-auto w-full max-w-6xl">
             <div className="reveal max-w-2xl">
               <p className="eyebrow">What the desk actually does</p>
-              <h2 className="land-h2">Six desks. One shop book.</h2>
+              <h2 className="land-h2">Five desks. One shop book.</h2>
               <p className="mt-3 max-w-xl text-[16px] leading-7 text-slate-600">
-                Talk, bills, the board, the shelf, the customer ask, and the scanner. Each one is a real screen in the desk — not a slogan.
+                Talk, bills, the board, the shelf, and the scanner. Each one is a real screen in the desk — not a slogan.
               </p>
             </div>
 
@@ -410,7 +399,6 @@ function Mock({ kind }: { kind: FeatureId }) {
   if (kind === "bills") return <BillMock />;
   if (kind === "board") return <BoardMock />;
   if (kind === "stock") return <StockMock />;
-  if (kind === "ask") return <AskMock />;
   return <ScanMock />;
 }
 
@@ -509,19 +497,6 @@ function StockMock() {
           </span>
         </div>
       ))}
-    </div>
-  );
-}
-
-function AskMock() {
-  return (
-    <div className="land-mock">
-      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-500">Customer ask</p>
-      <p className="land-bubble is-user">Do you have Red Bull?</p>
-      <p className="land-bubble is-bot">Yes, Red Bull is available.</p>
-      <p className="land-bubble is-user">Cooking oil?</p>
-      <p className="land-bubble is-bot">Yes, cooking oil is available.</p>
-      <p className="text-[12px] leading-5 text-slate-500">Counts stay on your side of the counter.</p>
     </div>
   );
 }

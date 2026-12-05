@@ -2,19 +2,26 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, MessageSquare, Package } from "lucide-react";
+import { BookOpen, LayoutDashboard, MessageSquare, Package } from "lucide-react";
 import { Logo } from "./logo";
 import { useShop } from "./shop-provider";
 
 const tabs = [
   { href: "/desk", label: "Talk", hint: "Chat & voice", icon: MessageSquare },
+  { href: "/desk/board", label: "Board", hint: "Status & analysis", icon: LayoutDashboard },
   { href: "/desk/stock", label: "Stock", hint: "On the shelf", icon: Package },
   { href: "/desk/history", label: "Book", hint: "Day ledger", icon: BookOpen },
 ];
 
+function isActive(pathname: string, href: string) {
+  if (href === "/desk") return pathname === "/desk";
+  return pathname.startsWith(href);
+}
+
 export function DeskShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, loading } = useShop();
+  const onBoard = pathname.startsWith("/desk/board");
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
@@ -24,7 +31,9 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
           <p className="truncate font-display text-[16px] font-semibold text-[var(--color-ink)]">
             {loading ? "Opening book…" : user?.shopName || "Ledger"}
           </p>
-          <p className="truncate text-[12px] text-slate-500">Speak or type a shop line</p>
+          <p className="truncate text-[12px] text-slate-500">
+            {onBoard ? "Status, mix, and today’s book" : "Speak or type a shop line"}
+          </p>
         </div>
         <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 sm:inline-flex">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -36,8 +45,7 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
         <aside className="hidden w-[232px] shrink-0 border-r border-[var(--color-border)] bg-white/70 lg:block">
           <nav className="flex flex-col gap-1 p-3">
             {tabs.map((tab) => {
-              const active =
-                tab.href === "/desk" ? pathname === "/desk" : pathname.startsWith(tab.href);
+              const active = isActive(pathname, tab.href);
               const Icon = tab.icon;
               return (
                 <Link
@@ -64,10 +72,9 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
         <main className="flex min-h-0 min-w-0 flex-1 flex-col pb-16 lg:pb-0">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-[var(--color-border)] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-[var(--color-border)] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.map((tab) => {
-          const active =
-            tab.href === "/desk" ? pathname === "/desk" : pathname.startsWith(tab.href);
+          const active = isActive(pathname, tab.href);
           const Icon = tab.icon;
           return (
             <Link

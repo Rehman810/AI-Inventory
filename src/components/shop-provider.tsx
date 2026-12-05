@@ -28,6 +28,7 @@ type ShopContextValue = {
   refresh: () => Promise<void>;
   sendText: (text: string) => Promise<void>;
   sendVoice: (audio: Blob | null, mimeType: string, transcript?: string) => Promise<void>;
+  clearChat: () => Promise<void>;
 };
 
 const ShopContext = createContext<ShopContextValue | null>(null);
@@ -95,6 +96,12 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const clearChat = useCallback(async () => {
+    setError(null);
+    await api.clearMessages();
+    setMessages([]);
+  }, []);
+
   const sendVoice = useCallback(
     async (audio: Blob | null, mimeType: string, transcript?: string) => {
       setSending(true);
@@ -133,8 +140,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       refresh,
       sendText,
       sendVoice,
+      clearChat,
     }),
-    [user, loading, messages, inventory, history, sending, error, refresh, sendText, sendVoice],
+    [user, loading, messages, inventory, history, sending, error, refresh, sendText, sendVoice, clearChat],
   );
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;

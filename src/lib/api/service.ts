@@ -3,6 +3,7 @@ import { backendFetch } from "./backend";
 import { isLiveBackend } from "./config";
 import {
   mockChatTurn,
+  mockClearMessages,
   mockHistory,
   mockInventory,
   mockLogin,
@@ -107,6 +108,14 @@ export async function fetchHistory(token?: string | null) {
 export async function fetchMessages(token?: string | null) {
   if (!isLiveBackend()) return mockMessages();
   return backendFetch("/chat/messages", {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+}
+
+export async function clearChatMessages(token?: string | null) {
+  if (!isLiveBackend()) return mockClearMessages();
+  return backendFetch("/chat/messages", {
+    method: "DELETE",
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
 }

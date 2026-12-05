@@ -126,3 +126,74 @@ textarea {
     opacity: 0;
   }
 }
+
+.talk-stage {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas:
+    "hero"
+    "composer"
+    "spacer";
+}
+
+.talk-stage.is-chat {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "thread"
+    "composer";
+}
+
+.talk-hero {
+  grid-area: hero;
+  align-self: end;
+}
+
+.talk-thread {
+  display: none;
+  min-height: 0;
+}
+
+.talk-stage.is-chat .talk-thread {
+  display: block;
+  grid-area: thread;
+}
+
+.talk-stage.is-chat .talk-hero {
+  display: none;
+}
+
+.talk-composer {
+  grid-area: composer;
+}
+
+.talk-bubble {
+  animation: talk-bubble-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes talk-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.talk-hero-in {
+  animation: talk-hero-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes talk-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

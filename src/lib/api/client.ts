@@ -44,6 +44,8 @@ export const api = {
     }),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   messages: () => request<{ messages: ChatMessage[] }>("/api/chat/messages"),
+  clearMessages: () =>
+    request<{ ok: boolean }>("/api/chat/messages", { method: "DELETE" }),
   sendText: (text: string) =>
     request<ChatTurnResponse>("/api/chat/messages", {
       method: "POST",

@@ -16,7 +16,7 @@ type Store = {
   messages: ChatMessage[];
 };
 
-const globalStore = globalThis as typeof globalThis & { __ledgerStore?: Store };
+const globalStore = globalThis as typeof globalThis & { __ledgerStoreV4?: Store };
 
 function seedInventory(): InventoryItem[] {
   const now = new Date().toISOString();
@@ -49,8 +49,8 @@ function seedInventory(): InventoryItem[] {
 }
 
 function getStore(): Store {
-  if (!globalStore.__ledgerStore) {
-    globalStore.__ledgerStore = {
+  if (!globalStore.__ledgerStoreV4) {
+    globalStore.__ledgerStoreV4 = {
       users: [
         {
           id: "usr_demo",
@@ -72,18 +72,10 @@ function getStore(): Store {
           result: "Added 8 × Atta 10kg from City Mills to stock.",
         },
       ],
-      messages: [
-        {
-          id: "msg_welcome",
-          role: "assistant",
-          content:
-            "Tell me what came in or went out. Try “5 pepsi bottles from john matabl”.",
-          createdAt: new Date().toISOString(),
-        },
-      ],
+      messages: [],
     };
   }
-  return globalStore.__ledgerStore;
+  return globalStore.__ledgerStoreV4;
 }
 
 function id(prefix: string) {
@@ -192,6 +184,11 @@ export function mockHistory() {
 
 export function mockMessages() {
   return getStore().messages;
+}
+
+export function mockClearMessages() {
+  getStore().messages = [];
+  return { ok: true as const };
 }
 
 export function mockChatTurn(

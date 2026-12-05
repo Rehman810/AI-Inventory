@@ -239,6 +239,56 @@ export function mockClearMessages() {
   return { ok: true as const };
 }
 
+/** Keep the agent's reply in this session without changing the local shelf. */
+export function rememberAgentTurn(
+  text: string,
+  reply: string,
+  source: "text" | "voice" = "text",
+): ChatTurnResponse {
+  const store = getStore();
+  const now = new Date().toISOString();
+  const parsed = {
+    type: "QUERY" as const,
+    raw: text,
+    confidence: 1,
+  };
+  const history: HistoryEntry = {
+    id: id("his"),
+    createdAt: now,
+    source,
+    transcript: text,
+    action: parsed,
+    result: reply,
+  };
+  store.history.unshift(history);
+
+  const userMessage: ChatMessage = {
+    id: id("msg"),
+    role: "user",
+    content: text,
+    createdAt: now,
+    source,
+    transcript: source === "voice" ? text : undefined,
+    historyId: history.id,
+  };
+  const assistantMessage: ChatMessage = {
+    id: id("msg"),
+    role: "assistant",
+    content: reply,
+    createdAt: new Date().toISOString(),
+    historyId: history.id,
+  };
+  store.messages.push(userMessage, assistantMessage);
+
+  return {
+    userMessage,
+    assistantMessage,
+    parsedAction: parsed,
+    inventory: store.inventory,
+    history: mockHistory(),
+  };
+}
+
 export function mockChatTurn(
   text: string,
   source: "text" | "voice" = "text",

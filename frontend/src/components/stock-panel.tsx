@@ -1,14 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { Package, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowDownUp, Check, ChevronDown, Package, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { stockTone, summarizeShop } from "@/lib/analytics";
 import { formatStamp } from "@/lib/format";
 import type { InventoryItem } from "@/lib/types";
 import { useShop } from "./shop-provider";
 
 type SortKey = "name" | "qty-asc" | "qty-desc";
+
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: "qty-asc", label: "Low qty first" },
+  { value: "qty-desc", label: "High qty first" },
+  { value: "name", label: "Name A–Z" },
+];
 
 function meterWidth(item: InventoryItem) {
   const cap = Math.max(item.reorderQty ?? 12, item.quantity, 1);
@@ -19,6 +25,28 @@ export function StockPanel() {
   const { inventory, history, loading } = useShop();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("qty-asc");
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement>(null);
+
+  const sortLabel = SORT_OPTIONS.find((row) => row.value === sort)?.label ?? "Sort";
+
+  useEffect(() => {
+    if (!sortOpen) return;
+    function onPointer(event: MouseEvent | TouchEvent) {
+      if (!sortRef.current?.contains(event.target as Node)) setSortOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setSortOpen(false);
+    }
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("touchstart", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("touchstart", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [sortOpen]);
 
   const summary = useMemo(() => summarizeShop(inventory, history), [inventory, history]);
 
@@ -84,19 +112,45 @@ export function StockPanel() {
               autoComplete="off"
             />
           </label>
-          <label className="sr-only" htmlFor="stock-sort">
-            Sort shelf
-          </label>
-          <select
-            id="stock-sort"
-            value={sort}
-            onChange={(event) => setSort(event.target.value as SortKey)}
-            className="stock-sort"
-          >
-            <option value="qty-asc">Low qty first</option>
-            <option value="qty-desc">High qty first</option>
-            <option value="name">Name A–Z</option>
-          </select>
+          <div className="stock-sort-wrap" ref={sortRef}>
+            <button
+              type="button"
+              id="stock-sort"
+              className="stock-sort-trigger"
+              aria-haspopup="listbox"
+              aria-expanded={sortOpen}
+              aria-label={`Sort shelf: ${sortLabel}`}
+              onClick={() => setSortOpen((open) => !open)}
+            >
+              <ArrowDownUp size={15} className="stock-sort-icon" aria-hidden />
+              <span className="stock-sort-label">{sortLabel}</span>
+              <ChevronDown size={16} className={`stock-sort-chevron${sortOpen ? " is-open" : ""}`} aria-hidden />
+            </button>
+            {sortOpen ? (
+              <ul className="stock-sort-menu" role="listbox" aria-labelledby="stock-sort">
+                {SORT_OPTIONS.map((option) => {
+                  const active = sort === option.value;
+                  return (
+                    <li key={option.value} role="none">
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        className={`stock-sort-option${active ? " is-active" : ""}`}
+                        onClick={() => {
+                          setSort(option.value);
+                          setSortOpen(false);
+                        }}
+                      >
+                        <span>{option.label}</span>
+                        {active ? <Check size={15} strokeWidth={2.25} aria-hidden /> : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </div>
         </div>
       </div>
 

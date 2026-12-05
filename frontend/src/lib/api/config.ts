@@ -31,6 +31,14 @@ export function getApiBaseUrl() {
   return process.env.API_BASE_URL?.replace(/\/$/, "") ?? "";
 }
 
+const DEFAULT_AGENT_CHAT_URL = "https://ai-inventory-pied.vercel.app/chat";
+
+/** Shop chat agent. An empty AGENT_CHAT_URL keeps the local mock replies. */
+export function getAgentChatUrl() {
+  if (process.env.AGENT_CHAT_URL === "") return "";
+  return (process.env.AGENT_CHAT_URL ?? DEFAULT_AGENT_CHAT_URL).replace(/\/$/, "");
+}
+
 export function isLiveBackend() {
   return getApiBaseUrl().length > 0;
 }

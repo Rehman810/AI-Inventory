@@ -7,8 +7,9 @@ import type {
   DayEndStatus,
   User,
 } from "../types";
+import { agentChatTurn } from "./agent-chat";
 import { backendFetch } from "./backend";
-import { isLiveBackend } from "./config";
+import { getAgentChatUrl, isLiveBackend } from "./config";
 import {
   mockChatTurn,
   mockClearMessages,
@@ -80,6 +81,7 @@ export async function sendChatMessage(
   text: string,
   token?: string | null,
 ): Promise<ChatTurnResponse> {
+  if (getAgentChatUrl()) return agentChatTurn(text, "text");
   if (!isLiveBackend()) return mockChatTurn(text, "text");
   return backendFetch("/chat/messages", {
     method: "POST",
@@ -94,10 +96,16 @@ export async function sendChatVoice(
   token?: string | null,
   transcript?: string,
 ): Promise<ChatTurnResponse> {
+  const spoken = transcript?.trim() ?? "";
+  if (getAgentChatUrl()) {
+    if (!spoken) {
+      throw new Error("The mic did not catch any words. Try again, or type the line.");
+    }
+    return agentChatTurn(spoken, "voice");
+  }
   if (!isLiveBackend()) {
     return mockChatTurn(
-      transcript?.trim() ||
-        "(voice clip stored — backend STT will transcribe this)",
+      spoken || "(voice clip stored — backend STT will transcribe this)",
       "voice",
     );
   }

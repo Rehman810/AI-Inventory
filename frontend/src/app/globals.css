@@ -1852,15 +1852,129 @@ textarea {
   display: none;
 }
 
-.stock-sort {
-  height: 2.75rem;
+.stock-sort-wrap {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: min(100%, 11.5rem);
+}
+
+.stock-sort-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.45rem;
   border: 1px solid var(--color-border);
   border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 0.4rem 0.75rem 0.4rem 0.85rem;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease;
+}
+
+.stock-sort-trigger:hover {
+  border-color: rgba(22, 50, 90, 0.2);
   background: #fff;
-  padding-inline: 0.85rem;
+}
+
+.stock-sort-trigger:focus-visible {
+  border-color: rgba(22, 50, 90, 0.35);
+  box-shadow:
+    0 0 0 3px rgba(22, 50, 90, 0.1),
+    var(--shadow-sm);
+  outline: none;
+}
+
+.stock-sort-icon {
+  flex-shrink: 0;
+  color: #94a3b8;
+}
+
+.stock-sort-label {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.stock-sort-chevron {
+  flex-shrink: 0;
+  color: #64748b;
+  transition: transform 200ms ease;
+}
+
+.stock-sort-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.stock-sort-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: 0;
+  margin: 0;
+  list-style: none;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: #fff;
+  padding: 0.35rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.stock-sort-option {
+  display: flex;
+  width: 100%;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: transparent;
+  padding: 0.45rem 0.65rem;
   font-size: 13px;
   font-weight: 600;
   color: #475569;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.stock-sort-option:hover {
+  background: #f4f6f9;
+  color: var(--color-ink);
+}
+
+.stock-sort-option:focus-visible {
+  background: #eef3f9;
+  color: var(--color-ink);
+  outline: none;
+}
+
+.stock-sort-option.is-active {
+  background: rgba(22, 50, 90, 0.08);
+  color: var(--color-ink);
+}
+
+.stock-sort-option.is-active svg {
+  color: var(--color-ink);
+}
+
+@media (min-width: 480px) {
+  .stock-sort-wrap {
+    min-width: 11.75rem;
+  }
 }
 
 .stock-list {

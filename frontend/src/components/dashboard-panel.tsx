@@ -19,7 +19,7 @@ import { summarizeShop, type ShopSummary } from "@/lib/analytics";
 import { BRAND_NAME } from "@/lib/brand";
 import { formatStamp } from "@/lib/format";
 import { useShop } from "./shop-provider";
-import { VoiceButton } from "./voice-button";
+import { VoiceButton, type VoiceButtonHandle } from "./voice-button";
 
 const labels = {
   STOCK_IN: "In",
@@ -212,6 +212,7 @@ function BoardComposer() {
   const [hint, setHint] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const voiceRef = useRef<VoiceButtonHandle>(null);
 
   function resize(el: HTMLTextAreaElement) {
     el.style.height = "auto";
@@ -219,6 +220,7 @@ function BoardComposer() {
   }
 
   function go(text: string) {
+    voiceRef.current?.stopIfRecording();
     const line = text.trim();
     if (!line) {
       setHint("Type a shop line, then send.");
@@ -226,6 +228,7 @@ function BoardComposer() {
       return;
     }
     document.cookie = `ledger_handoff=${encodeURIComponent(JSON.stringify({ id: Date.now(), line }))}; Path=/; Max-Age=20; SameSite=Lax`;
+    setListening(false);
     router.push("/desk", { transitionTypes: ["board-chat"] });
   }
 
@@ -242,6 +245,7 @@ function BoardComposer() {
       <ViewTransition name="shop-composer" share="composer" default="none">
       <div className={`composer-bar pointer-events-auto mx-auto w-full max-w-2xl ${listening ? "is-listening" : ""}`}>
         <VoiceButton
+          ref={voiceRef}
           onTranscript={(text) => {
             setListening(true);
             setDraft(text);

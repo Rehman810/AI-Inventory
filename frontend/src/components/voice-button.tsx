@@ -1,8 +1,8 @@
 "use client";
 
 import { LoaderCircle, Mic, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { toRomanUrdu } from "@/lib/roman-urdu";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { normalizeSpeech } from "@/lib/roman-urdu";
 
 type SpeechRec = {
   lang: string;
@@ -25,23 +25,33 @@ function speechCtor() {
   return window.SpeechRecognition || window.webkitSpeechRecognition;
 }
 
-export function VoiceButton({
-  disabled,
-  lang = "ur-PK",
-  variant = "solid",
-  buttonId,
-  onTranscript,
-  onCapture,
-  onLive,
-}: {
-  disabled?: boolean;
-  lang?: string;
-  variant?: "solid" | "inline";
-  buttonId?: string;
-  onTranscript?: (text: string) => void;
-  onCapture: (audio: Blob | null, mimeType: string, transcript?: string) => void;
-  onLive?: (live: boolean) => void;
-}) {
+export type VoiceButtonHandle = {
+  stopIfRecording: () => void;
+};
+
+export const VoiceButton = forwardRef<
+  VoiceButtonHandle,
+  {
+    disabled?: boolean;
+    lang?: string;
+    variant?: "solid" | "inline";
+    buttonId?: string;
+    onTranscript?: (text: string) => void;
+    onCapture: (audio: Blob | null, mimeType: string, transcript?: string) => void;
+    onLive?: (live: boolean) => void;
+  }
+>(function VoiceButton(
+  {
+    disabled,
+    lang = "hi-IN",
+    variant = "solid",
+    buttonId,
+    onTranscript,
+    onCapture,
+    onLive,
+  },
+  ref,
+) {
   const [recording, setRecording] = useState(false);
   const [pending, setPending] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -57,10 +67,13 @@ export function VoiceButton({
   const liveRef = useRef(onTranscript);
   const onLiveRef = useRef(onLive);
   const langRef = useRef(lang);
+  const recordingRef = useRef(false);
+  const stopRef = useRef<() => void>(() => {});
   captureRef.current = onCapture;
   liveRef.current = onTranscript;
   onLiveRef.current = onLive;
   langRef.current = lang;
+  recordingRef.current = recording;
 
   function setLive(next: boolean) {
     setRecording(next);
@@ -91,25 +104,29 @@ export function VoiceButton({
     captureRef.current(blob && blob.size > 0 ? blob : null, type, transcript);
   }
 
-  function attachSpeech() {
+  function attachSpeech(language = langRef.current) {
     const Ctor = speechCtor();
     if (!Ctor) return;
     try {
       const rec = new Ctor() as SpeechRec;
-      rec.lang = langRef.current;
+      rec.lang = language;
       rec.continuous = true;
       rec.interimResults = true;
       rec.onresult = (event) => {
         let text = "";
         for (let i = 0; i < event.results.length; i += 1) {
-          text += event.results[i][0]?.transcript ?? "";
+          const row = event.results[i];
+          text += `${row[0]?.transcript ?? ""} `;
         }
-        const roman = toRomanUrdu(text);
-        transcriptRef.current = roman;
-        liveRef.current?.(roman);
+        const spoken = normalizeSpeech(text);
+        transcriptRef.current = spoken;
+        liveRef.current?.(spoken);
       };
-      rec.onerror = () => {
-        /* keep MediaRecorder running even if STT is blocked */
+      rec.onerror = (event) => {
+        if (event.error === "language-not-supported" && language !== "en-US") {
+          speechRef.current = null;
+          attachSpeech("en-US");
+        }
       };
       rec.start();
       speechRef.current = rec;
@@ -181,6 +198,14 @@ export function VoiceButton({
     finish(null, "audio/webm");
   }
 
+  stopRef.current = stop;
+
+  useImperativeHandle(ref, () => ({
+    stopIfRecording: () => {
+      if (recordingRef.current) stopRef.current();
+    },
+  }));
+
   return (
     <div className="relative">
       <button
@@ -228,7 +253,7 @@ export function VoiceButton({
       ) : null}
     </div>
   );
-}
+});
 
 declare global {
   interface Window {

@@ -4,7 +4,7 @@ import { ArrowUp, LoaderCircle, Mic, RotateCcw } from "lucide-react";
 import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState, ViewTransition } from "react";
 import { formatTime } from "@/lib/format";
 import { useShop } from "./shop-provider";
-import { VoiceButton } from "./voice-button";
+import { VoiceButton, type VoiceButtonHandle } from "./voice-button";
 
 const SUGGESTIONS = [
   "Aquafina ki kitni bottles bachi hain?",
@@ -28,6 +28,7 @@ export function ChatPanel({
   const [micLive, setMicLive] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const voiceRef = useRef<VoiceButtonHandle>(null);
   const dock = useRef<HTMLDivElement>(null);
   const firstBox = useRef<DOMRect | null>(null);
 
@@ -79,12 +80,14 @@ export function ChatPanel({
   }
 
   async function submitLine(text: string, moveDock = true) {
+    voiceRef.current?.stopIfRecording();
     const line = text.trim();
     if (!line || sending) return;
     if (moveDock) markDock();
     setDraft("");
     setHint(null);
     setListening(false);
+    setMicLive(false);
     composer.current?.style.removeProperty("height");
     await sendText(line);
   }
@@ -108,6 +111,7 @@ export function ChatPanel({
     <>
       <div className={`composer-bar talk-bar mx-auto w-full max-w-xl ${listening ? "is-listening" : ""}`}>
         <VoiceButton
+          ref={voiceRef}
           buttonId="talk-mic"
           variant="inline"
           disabled={sending}

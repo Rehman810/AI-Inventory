@@ -4,7 +4,7 @@ import { ArrowUp, LoaderCircle } from "lucide-react";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { formatTime } from "@/lib/format";
 import { useShop } from "./shop-provider";
-import { VoiceButton } from "./voice-button";
+import { VoiceButton, type VoiceButtonHandle } from "./voice-button";
 
 const SUGGESTIONS = [
   "Aquafina ki kitni bottles bachi hain?",
@@ -16,12 +16,14 @@ export function AskPanel() {
   const { customerMessages, askCustomer, sending, error } = useShop();
   const [draft, setDraft] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
+  const voiceRef = useRef<VoiceButtonHandle>(null);
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [customerMessages.length, sending]);
 
   async function submit(text: string) {
+    voiceRef.current?.stopIfRecording();
     const line = text.trim();
     if (!line || sending) return;
     setDraft("");
@@ -85,6 +87,7 @@ export function AskPanel() {
       >
         <div className="composer-bar mx-auto w-full max-w-2xl">
           <VoiceButton
+            ref={voiceRef}
             disabled={sending}
             onTranscript={(text) => setDraft(text)}
             onCapture={(_audio, _mime, transcript) => {

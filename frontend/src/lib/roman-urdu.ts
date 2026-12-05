@@ -137,3 +137,132 @@ export function toRomanUrdu(input: string) {
     .join("")
     .replace(/[ ]{2,}/g, " ");
 }
+
+const DEVANAGARI = /[\u0900-\u097F]/;
+
+const HINDI_VOWEL: Record<string, string> = {
+  अ: "a",
+  आ: "aa",
+  इ: "i",
+  ई: "ee",
+  उ: "u",
+  ऊ: "oo",
+  ए: "e",
+  ऐ: "ai",
+  ओ: "o",
+  औ: "au",
+  ऑ: "o",
+  ऋ: "ri",
+};
+
+const HINDI_MATRA: Record<string, string> = {
+  "ा": "aa",
+  "ि": "i",
+  "ी": "ee",
+  "ु": "u",
+  "ू": "oo",
+  "े": "e",
+  "ै": "ai",
+  "ो": "o",
+  "ौ": "au",
+  "ॉ": "o",
+  "ृ": "ri",
+  "ं": "n",
+  "ँ": "n",
+  "ः": "h",
+  "्": "",
+};
+
+const HINDI_CONS: Record<string, string> = {
+  क: "k",
+  ख: "kh",
+  ग: "g",
+  घ: "gh",
+  ङ: "n",
+  च: "ch",
+  छ: "chh",
+  ज: "j",
+  झ: "jh",
+  ञ: "n",
+  ट: "t",
+  ठ: "th",
+  ड: "d",
+  ढ: "dh",
+  ण: "n",
+  त: "t",
+  थ: "th",
+  द: "d",
+  ध: "dh",
+  न: "n",
+  प: "p",
+  फ: "f",
+  ब: "b",
+  भ: "bh",
+  म: "m",
+  य: "y",
+  र: "r",
+  ल: "l",
+  व: "w",
+  श: "sh",
+  ष: "sh",
+  स: "s",
+  ह: "h",
+  क़: "q",
+  ख़: "kh",
+  ग़: "gh",
+  ज़: "z",
+  ड़: "r",
+  ढ़: "rh",
+  फ़: "f",
+};
+
+function romanHindiWord(word: string) {
+  let out = "";
+  const chars = Array.from(word);
+  for (let i = 0; i < chars.length; i += 1) {
+    const ch = chars[i];
+    if (HINDI_VOWEL[ch]) {
+      out += HINDI_VOWEL[ch];
+      continue;
+    }
+    if (!HINDI_CONS[ch]) {
+      out += ch;
+      continue;
+    }
+    out += HINDI_CONS[ch];
+    const next = chars[i + 1];
+    if (!next) {
+      out += "a";
+      continue;
+    }
+    if (next === "्") {
+      i += 1;
+      continue;
+    }
+    if (HINDI_MATRA[next]) {
+      out += HINDI_MATRA[next];
+      i += 1;
+      continue;
+    }
+    if (HINDI_CONS[next] || HINDI_VOWEL[next]) out += "a";
+  }
+  return out;
+}
+
+function toRomanHindi(input: string) {
+  return input
+    .split(/(\s+)/)
+    .map((part) => (DEVANAGARI.test(part) ? romanHindiWord(part) : part))
+    .join("")
+    .replace(/[ ]{2,}/g, " ")
+    .trim();
+}
+
+/** Keep English as spoken. Turn Urdu or Hindi script into Roman. */
+export function normalizeSpeech(input: string) {
+  const text = input.replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  if (URDU.test(text)) return toRomanUrdu(text);
+  if (DEVANAGARI.test(text)) return toRomanHindi(text);
+  return text;
+}

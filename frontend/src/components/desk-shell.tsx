@@ -63,7 +63,7 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
         <Logo compact />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-[16px] font-semibold tracking-tight text-[var(--color-ink)]">
-            {loading ? "Opening book…" : user?.shopName || "Ledger"}
+            {loading ? "Opening book…" : user?.shopName || "Ledger AI"}
           </p>
           <p className="truncate text-[12px] text-slate-500">{hint}</p>
         </div>

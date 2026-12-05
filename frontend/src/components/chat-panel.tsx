@@ -170,7 +170,7 @@ export function ChatPanel() {
               Talk the stock in
             </h1>
             <p className="talk-rise d4 mt-2 max-w-md text-[16px] leading-7 text-slate-600">
-              One shop line is enough. Say what arrived or sold — Ledger writes the shelf and the day book.
+              One shop line is enough. Say what arrived or sold — Ledger AI writes the shelf and the day book.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((line, index) => (

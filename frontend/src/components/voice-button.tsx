@@ -2,6 +2,7 @@
 
 import { LoaderCircle, Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { toRomanUrdu } from "@/lib/roman-urdu";
 
 type SpeechRec = {
   lang: string;
@@ -90,8 +91,9 @@ export function VoiceButton({
         for (let i = 0; i < event.results.length; i += 1) {
           text += event.results[i][0]?.transcript ?? "";
         }
-        transcriptRef.current = text;
-        liveRef.current?.(text);
+        const roman = toRomanUrdu(text);
+        transcriptRef.current = roman;
+        liveRef.current?.(roman);
       };
       rec.onerror = () => {
         /* keep MediaRecorder running even if STT is blocked */

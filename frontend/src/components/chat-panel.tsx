@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp, LoaderCircle, RotateCcw } from "lucide-react";
-import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState, ViewTransition } from "react";
 import { formatTime } from "@/lib/format";
 import { Logo } from "./logo";
 import { useShop } from "./shop-provider";
@@ -13,7 +13,15 @@ const SUGGESTIONS = [
   "sold 2 cooking oil 5l",
 ];
 
-export function ChatPanel() {
+const sentHandoffs = new Set<string>();
+
+export function ChatPanel({
+  initialLine = null,
+  handoffId = null,
+}: {
+  initialLine?: string | null;
+  handoffId?: string | null;
+}) {
   const { messages, sendText, sendVoice, sending, error, clearChat } = useShop();
   const [draft, setDraft] = useState("");
   const [hint, setHint] = useState<string | null>(null);
@@ -27,12 +35,25 @@ export function ChatPanel() {
     const firstUser = messages.findIndex((message) => message.role === "user");
     return firstUser === -1 ? [] : messages.slice(firstUser);
   }, [messages]);
-  const started = thread.length > 0;
+  const fromBoard = Boolean(initialLine);
+  const started = thread.length > 0 || fromBoard;
+  const handoffVisible =
+    Boolean(initialLine) && !thread.some((message) => message.role === "user" && message.content === initialLine);
   const canSend = Boolean(draft.trim()) && !sending;
 
   useEffect(() => {
-    composer.current?.focus();
-  }, []);
+    if (!initialLine) {
+      composer.current?.focus();
+      return;
+    }
+    const key = handoffId || initialLine;
+    if (sentHandoffs.has(key)) return;
+    sentHandoffs.add(key);
+    document.cookie = "ledger_handoff=; Path=/; Max-Age=0; SameSite=Lax";
+    void submitLine(initialLine, false);
+    // Send the board line once, without the hero-to-dock slide.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handoffId, initialLine]);
 
   useEffect(() => {
     if (!started) return;
@@ -58,10 +79,10 @@ export function ChatPanel() {
     if (!started) firstBox.current = dock.current?.getBoundingClientRect() ?? null;
   }
 
-  async function submitLine(text: string) {
+  async function submitLine(text: string, moveDock = true) {
     const line = text.trim();
     if (!line || sending) return;
-    markDock();
+    if (moveDock) markDock();
     setDraft("");
     setHint(null);
     setListening(false);
@@ -159,6 +180,11 @@ export function ChatPanel() {
 
   return (
     <section className="talk-canvas flex min-h-0 min-w-0 flex-1 flex-col">
+      <ViewTransition
+        enter={{ "board-chat": "board-fade", default: "none" }}
+        exit={{ "board-chat": "board-fade", default: "none" }}
+        default="none"
+      >
       <div className={`talk-stage ${started ? "is-chat" : ""}`}>
         <div className="talk-hero px-4 pb-6 pt-4 text-center sm:px-6">
           <div className="mx-auto flex max-w-xl flex-col items-center">
@@ -199,6 +225,13 @@ export function ChatPanel() {
             </button>
           </div>
           <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-4">
+            {handoffVisible ? (
+              <article className="talk-bubble-out w-fit max-w-[min(100%,34rem)] min-w-0 self-end">
+                <div className="rounded-[22px] rounded-br-md bg-[var(--color-ink)] px-4 py-3 text-[15px] leading-6 text-white shadow-[0_10px_24px_rgba(22,50,90,0.18)]">
+                  <p className="whitespace-pre-wrap break-words">{initialLine}</p>
+                </div>
+              </article>
+            ) : null}
             {thread.map((message, index) => {
               const mine = message.role === "user";
               const fresh = index >= thread.length - 2;
@@ -250,13 +283,18 @@ export function ChatPanel() {
           ref={dock}
           className={`talk-composer px-4 sm:px-6 ${
             started
-              ? "border-t border-[var(--color-border)]/80 bg-white/75 py-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] backdrop-blur-xl"
-              : "talk-rise d8 pb-3"
+              ? "bg-transparent py-3 pb-[max(0.9rem,env(safe-area-inset-bottom))]"
+              : fromBoard
+                ? "pb-3"
+                : "talk-rise d8 pb-3"
           }`}
         >
-          <form onSubmit={onSubmit}>{composerFields}</form>
+          <ViewTransition name="shop-composer" share="composer" default="none">
+            <form onSubmit={onSubmit}>{composerFields}</form>
+          </ViewTransition>
         </div>
       </div>
+      </ViewTransition>
     </section>
   );
 }

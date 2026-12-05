@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, Square } from "lucide-react";
+import { LoaderCircle, Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 type SpeechRec = {
@@ -8,23 +8,33 @@ type SpeechRec = {
   continuous: boolean;
   interimResults: boolean;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   start: () => void;
   stop: () => void;
 };
 
 function getRecorderMime() {
+  if (typeof MediaRecorder === "undefined") return "";
   const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
   return types.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
 }
 
+function speechCtor() {
+  if (typeof window === "undefined") return undefined;
+  return window.SpeechRecognition || window.webkitSpeechRecognition;
+}
+
 export function VoiceButton({
   disabled,
+  onTranscript,
   onCapture,
 }: {
   disabled?: boolean;
-  onCapture: (audio: Blob, mimeType: string, transcript?: string) => void;
+  onTranscript?: (text: string) => void;
+  onCapture: (audio: Blob | null, mimeType: string, transcript?: string) => void;
 }) {
   const [recording, setRecording] = useState(false);
+  const [pending, setPending] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
   const mediaRef = useRef<MediaRecorder | null>(null);
@@ -33,67 +43,123 @@ export function VoiceButton({
   const speechRef = useRef<SpeechRec | null>(null);
   const transcriptRef = useRef("");
   const timerRef = useRef<number | null>(null);
+  const finishedRef = useRef(false);
+  const captureRef = useRef(onCapture);
+  const liveRef = useRef(onTranscript);
+  captureRef.current = onCapture;
+  liveRef.current = onTranscript;
 
   useEffect(() => {
-    return () => stopTracks();
+    return () => {
+      speechRef.current?.stop();
+      stopTracks();
+    };
   }, []);
 
   function stopTracks() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     if (timerRef.current) window.clearInterval(timerRef.current);
+    timerRef.current = null;
+  }
+
+  function finish(blob: Blob | null, type: string) {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    stopTracks();
+    setRecording(false);
+    setPending(false);
+    const transcript = transcriptRef.current.trim() || undefined;
+    captureRef.current(blob && blob.size > 0 ? blob : null, type, transcript);
+  }
+
+  function attachSpeech() {
+    const Ctor = speechCtor();
+    if (!Ctor) return;
+    try {
+      const rec = new Ctor() as SpeechRec;
+      rec.lang = "en-US";
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = (event) => {
+        let text = "";
+        for (let i = 0; i < event.results.length; i += 1) {
+          text += event.results[i][0]?.transcript ?? "";
+        }
+        transcriptRef.current = text;
+        liveRef.current?.(text);
+      };
+      rec.onerror = () => {
+        /* keep MediaRecorder running even if STT is blocked */
+      };
+      rec.start();
+      speechRef.current = rec;
+    } catch {
+      /* Chromium STT is optional */
+    }
   }
 
   async function start() {
+    if (pending || recording || disabled) return;
     setMicError(null);
+    setPending(true);
     transcriptRef.current = "";
+    finishedRef.current = false;
+    chunksRef.current = [];
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!window.isSecureContext) {
+        throw new Error("Microphone needs http://localhost or HTTPS.");
+      }
+
+      const stream = await Promise.race([
+        navigator.mediaDevices.getUserMedia({ audio: true }),
+        new Promise<MediaStream>((_, reject) => {
+          window.setTimeout(() => reject(new Error("Microphone timed out.")), 8000);
+        }),
+      ]);
       streamRef.current = stream;
-      const mimeType = getRecorderMime();
-      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-      chunksRef.current = [];
-      recorder.ondataavailable = (event) => {
-        if (event.data.size) chunksRef.current.push(event.data);
-      };
-      recorder.onstop = () => {
-        const type = recorder.mimeType || mimeType || "audio/webm";
-        const blob = new Blob(chunksRef.current, { type });
-        onCapture(blob, type, transcriptRef.current.trim() || undefined);
-        stopTracks();
-      };
-      mediaRef.current = recorder;
-      recorder.start();
+
+      if (typeof MediaRecorder !== "undefined") {
+        const mimeType = getRecorderMime();
+        const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+        recorder.ondataavailable = (event) => {
+          if (event.data.size) chunksRef.current.push(event.data);
+        };
+        recorder.onstop = () => {
+          const type = recorder.mimeType || mimeType || "audio/webm";
+          finish(new Blob(chunksRef.current, { type }), type);
+        };
+        mediaRef.current = recorder;
+        recorder.start(250);
+      }
+
+      attachSpeech();
       setRecording(true);
       setSeconds(0);
       timerRef.current = window.setInterval(() => setSeconds((n) => n + 1), 1000);
-
-      const SpeechCtor =
-        typeof window !== "undefined"
-          ? window.SpeechRecognition || window.webkitSpeechRecognition
-          : undefined;
-      if (SpeechCtor) {
-        const rec = new SpeechCtor() as SpeechRec;
-        rec.lang = "en-US";
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.onresult = (event) => {
-          const last = event.results[event.results.length - 1];
-          transcriptRef.current = last[0]?.transcript ?? "";
-        };
-        rec.start();
-        speechRef.current = rec;
-      }
-    } catch {
-      setMicError("Microphone permission is needed to send voice notes.");
+    } catch (error) {
+      stopTracks();
+      setRecording(false);
+      const message =
+        error instanceof Error && error.message.includes("localhost")
+          ? error.message
+          : "Allow the microphone, then tap again. You can also type the line.";
+      setMicError(message);
+    } finally {
+      setPending(false);
     }
   }
 
   function stop() {
     speechRef.current?.stop();
     speechRef.current = null;
-    if (mediaRef.current?.state === "recording") mediaRef.current.stop();
-    setRecording(false);
+    if (mediaRef.current && mediaRef.current.state === "recording") {
+      mediaRef.current.stop();
+      mediaRef.current = null;
+      return;
+    }
+    finish(null, "audio/webm");
   }
 
   return (
@@ -101,31 +167,40 @@ export function VoiceButton({
       <button
         type="button"
         aria-pressed={recording}
-        aria-label={recording ? "Stop recording" : "Record a voice note"}
-        disabled={disabled}
+        aria-label={recording ? "Stop recording and send" : "Record a voice note"}
+        disabled={disabled || pending}
         onClick={recording ? stop : start}
-        className={`relative grid h-12 w-12 place-items-center rounded-sm transition-colors duration-200 ${
+        className={`relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl transition-colors duration-200 ${
           recording
-            ? "bg-[var(--color-destructive)] text-white"
+            ? "bg-[var(--color-destructive)] text-white shadow-[0_0_0_4px_rgba(220,38,38,0.18)]"
             : "bg-[var(--color-ink)] text-white hover:bg-[#1b3a66]"
         } disabled:opacity-50`}
       >
-        {recording ? <Square size={16} /> : <Mic size={18} />}
+        {pending ? (
+          <LoaderCircle size={18} className="animate-spin" />
+        ) : recording ? (
+          <Square size={16} fill="currentColor" />
+        ) : (
+          <Mic size={18} />
+        )}
         {recording ? (
           <span
             aria-hidden
-            className="absolute inset-0 rounded-sm border border-red-300"
+            className="pointer-events-none absolute inset-0 rounded-2xl border border-red-200"
             style={{ animation: "pulse-ring 1.1s ease-out infinite" }}
           />
         ) : null}
       </button>
       {recording ? (
-        <span className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-sm bg-[var(--color-ink)] px-2 py-0.5 font-mono text-[11px] text-white">
-          0:{String(seconds).padStart(2, "0")}
+        <span className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--color-ink)] px-2 py-0.5 font-mono text-[11px] text-white">
+          Listening 0:{String(seconds).padStart(2, "0")}
         </span>
       ) : null}
       {micError ? (
-        <p className="absolute bottom-14 right-0 w-52 rounded-sm bg-red-50 px-2 py-1 text-[12px] text-red-800" role="alert">
+        <p
+          className="absolute bottom-14 right-0 z-10 w-56 rounded-xl bg-red-50 px-3 py-2 text-[12px] leading-5 text-red-800 shadow-[var(--shadow-md)]"
+          role="alert"
+        >
           {micError}
         </p>
       ) : null}

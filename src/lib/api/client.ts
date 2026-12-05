@@ -49,9 +49,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ text }),
     }),
-  sendVoice: (audio: Blob, mimeType: string, transcript?: string) => {
+  sendVoice: (audio: Blob | null, mimeType: string, transcript?: string) => {
     const form = new FormData();
-    form.append("audio", audio, "voice.webm");
+    if (audio && audio.size > 0) form.append("audio", audio, "voice.webm");
     form.append("mimeType", mimeType);
     if (transcript) form.append("transcript", transcript);
     return request<ChatTurnResponse>("/api/chat/voice", {

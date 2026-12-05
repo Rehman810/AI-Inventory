@@ -27,7 +27,7 @@ type ShopContextValue = {
   error: string | null;
   refresh: () => Promise<void>;
   sendText: (text: string) => Promise<void>;
-  sendVoice: (audio: Blob, mimeType: string, transcript?: string) => Promise<void>;
+  sendVoice: (audio: Blob | null, mimeType: string, transcript?: string) => Promise<void>;
 };
 
 const ShopContext = createContext<ShopContextValue | null>(null);
@@ -96,7 +96,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const sendVoice = useCallback(
-    async (audio: Blob, mimeType: string, transcript?: string) => {
+    async (audio: Blob | null, mimeType: string, transcript?: string) => {
       setSending(true);
       setError(null);
       const optimistic: ChatMessage = {

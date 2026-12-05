@@ -1,75 +1,52 @@
 ﻿from typing import Any
-
-from fastapi import HTTPException
-
+import psycopg2
+from psycopg2.extras import RealDictCursor
 from app.config import get_settings
 
-# Local mock dataset so the AI tools work immediately out of the box when Supabase is not connected
-DEFAULT_LOCAL_INVENTORY = [
-    {
-        "id": "item-001",
-        "name": "Aquafina Water 1.5L",
-        "aliases": ["Aquafina", "pani", "water bottle", "aquafina 1.5l"],
-        "quantity": 18,
-        "unit": "bottles",
-        "supplier": "PepsiCo Pakistan",
-        "reorder_level": 5,
-        "updated_at": "2026-12-05T12:00:00Z"
-    },
-    {
-        "id": "item-002",
-        "name": "Tapal Danedar Tea 450g",
-        "aliases": ["Tapal", "danedar", "chaye", "chai", "tapal tea"],
-        "quantity": 8,
-        "unit": "packs",
-        "supplier": "Tapal Tea",
-        "reorder_level": 4,
-        "updated_at": "2026-12-05T12:00:00Z"
-    },
-    {
-        "id": "item-003",
-        "name": "Dalda Cooking Oil 1L",
-        "aliases": ["Dalda", "oil", "cooking oil", "tail"],
-        "quantity": 3,
-        "unit": "pouches",
-        "supplier": "Dalda Foods",
-        "reorder_level": 5,
-        "updated_at": "2026-12-05T12:00:00Z"
-    },
-    {
-        "id": "item-004",
-        "name": "Lay's Masala Chips",
-        "aliases": ["Lays", "chips", "crisps", "masala lays"],
-        "quantity": 25,
-        "unit": "packets",
-        "supplier": "PepsiCo Pakistan",
-        "reorder_level": 10,
-        "updated_at": "2026-12-05T12:00:00Z"
-    }
-]
 
-
-def inventory_rows(db: Any) -> list[dict[str, Any]]:
-    if db is None:
-        # Fall back to local mock data for zero-config hackathon testing
-        return DEFAULT_LOCAL_INVENTORY
+def get_db_connection():
     settings = get_settings()
+    if not settings.database_url:
+        return None
     try:
-        data = db.table(settings.inventory_table).select("*").limit(1000).execute().data
-        return data if data is not None else DEFAULT_LOCAL_INVENTORY
-    except Exception:
-        return DEFAULT_LOCAL_INVENTORY
+        return psycopg2.connect(settings.database_url)
+    except Exception as e:
+        print('Postgres connection error:', e)
+        return None
+
+
+def inventory_rows(db: Any = None) -> list[dict[str, Any]]:
+    settings = get_settings()
+    conn = get_db_connection()
+    if conn:
+        try:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(f"SELECT id, name, quantity, unit, unit_price, updated_at FROM {settings.inventory_table} ORDER BY name ASC;")
+                rows = cur.fetchall()
+                return [dict(r) for r in rows]
+        except Exception as e:
+            print("DB query error:", e)
+        finally:
+            conn.close()
+
+    return [
+        {"id": 1, "name": "sugar 1kg", "quantity": 60.0, "unit": "kg", "unit_price": 140.0, "reorder_level": 10},
+        {"id": 2, "name": "tea 500g", "quantity": 20.0, "unit": "pack", "unit_price": 650.0, "reorder_level": 5},
+        {"id": 3, "name": "dalda ghee", "quantity": 25.0, "unit": "pack", "unit_price": 510.0, "reorder_level": 5},
+        {"id": 4, "name": "rice 5kg", "quantity": 15.0, "unit": "bag", "unit_price": 1450.0, "reorder_level": 5},
+    ]
 
 
 def _summary(row: dict[str, Any]) -> dict[str, Any]:
+    settings = get_settings()
     return {
         "id": str(row.get("id", "")),
         "name": row.get("name", ""),
-        "quantity": row.get("quantity", 0),
+        "quantity": float(row.get("quantity") or 0),
         "unit": row.get("unit") or "units",
-        "supplier": row.get("supplier"),
-        "updated_at": row.get("updated_at"),
-        "reorder_level": row.get("reorder_level"),
+        "unit_price": row.get("unit_price"),
+        "updated_at": str(row.get("updated_at") or ""),
+        "reorder_level": row.get("reorder_level") or settings.low_stock_threshold,
     }
 
 
@@ -98,10 +75,12 @@ def search_stock(db: Any, query: str = "", low_stock_only: bool = False) -> dict
     """Search inventory or list products at/below their reorder level."""
     rows = inventory_rows(db)
     needle = query.casefold().strip()
+    settings = get_settings()
     if needle:
         rows = [row for row in rows if needle in str(row.get("name", "")).casefold()]
     if low_stock_only:
-        rows = [row for row in rows if row.get("reorder_level") is not None and float(row.get("quantity") or 0) <= float(row["reorder_level"])]
+        threshold = settings.low_stock_threshold
+        rows = [row for row in rows if float(row.get("quantity") or 0) <= float(row.get("reorder_level") or threshold)]
     rows.sort(key=lambda row: str(row.get("name", "")).casefold())
     return {"items": [_summary(row) for row in rows[:100]], "count": len(rows)}
 
@@ -109,6 +88,96 @@ def search_stock(db: Any, query: str = "", low_stock_only: bool = False) -> dict
 def get_stock_summary(db: Any) -> dict[str, Any]:
     """Count total products, low-stock products, and out-of-stock products."""
     rows = inventory_rows(db)
-    low = [row for row in rows if row.get("reorder_level") is not None and float(row.get("quantity") or 0) <= float(row["reorder_level"])]
+    settings = get_settings()
+    threshold = settings.low_stock_threshold
+    low = [row for row in rows if float(row.get("quantity") or 0) <= float(row.get("reorder_level") or threshold)]
     out = [row for row in rows if float(row.get("quantity") or 0) <= 0]
     return {"item_count": len(rows), "low_stock_count": len(low), "out_of_stock_count": len(out)}
+
+
+def adjust_stock(item_name: str, quantity_delta: float, reason: str = "sale") -> dict[str, Any]:
+    """
+    Adjust item stock by delta (positive to add stock, negative to deduct sale).
+    Updates inventory_items in Supabase and inserts an audit record in inventory_logs.
+    """
+    conn = get_db_connection()
+    if not conn:
+        return {"error": "Database not connected"}
+    settings = get_settings()
+    needle = item_name.casefold().strip()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            # 1. Find the item
+            cur.execute(f"SELECT id, name, quantity, unit, unit_price FROM {settings.inventory_table} WHERE LOWER(name) LIKE %s LIMIT 1;", (f"%{needle}%",))
+            row = cur.fetchone()
+            if not row:
+                return {"success": False, "message": f"Product '{item_name}' not found in inventory."}
+
+            old_qty = float(row["quantity"] or 0)
+            new_qty = max(0.0, old_qty + float(quantity_delta))
+
+            # 2. Update inventory_items
+            cur.execute(
+                f"UPDATE {settings.inventory_table} SET quantity = %s, updated_at = NOW() WHERE id = %s RETURNING id, name, quantity, unit, unit_price;",
+                (new_qty, row["id"])
+            )
+            updated = cur.fetchone()
+
+            # 3. Log to inventory_logs
+            try:
+                cur.execute(
+                    "INSERT INTO inventory_logs (item_name, action, qty_delta, unit_price, source, created_at) VALUES (%s, %s, %s, %s, %s, NOW());",
+                    (row["name"], "deduct" if quantity_delta < 0 else "add", quantity_delta, row.get("unit_price") or 0.0, reason)
+                )
+            except Exception as log_err:
+                print("Logging error:", log_err)
+
+            conn.commit()
+            return {
+                "success": True,
+                "item_name": updated["name"],
+                "previous_quantity": old_qty,
+                "new_quantity": float(updated["quantity"]),
+                "delta": quantity_delta,
+                "unit": updated["unit"]
+            }
+    except Exception as e:
+        conn.rollback()
+        return {"error": str(e)}
+    finally:
+        conn.close()
+
+
+def set_stock_quantity(item_name: str, new_quantity: float) -> dict[str, Any]:
+    """Explicitly set the stock quantity of a product to a specific number."""
+    conn = get_db_connection()
+    if not conn:
+        return {"error": "Database not connected"}
+    settings = get_settings()
+    needle = item_name.casefold().strip()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(f"SELECT id, name, quantity, unit FROM {settings.inventory_table} WHERE LOWER(name) LIKE %s LIMIT 1;", (f"%{needle}%",))
+            row = cur.fetchone()
+            if not row:
+                return {"success": False, "message": f"Product '{item_name}' not found."}
+
+            old_qty = float(row["quantity"] or 0)
+            cur.execute(
+                f"UPDATE {settings.inventory_table} SET quantity = %s, updated_at = NOW() WHERE id = %s RETURNING id, name, quantity, unit;",
+                (new_quantity, row["id"])
+            )
+            updated = cur.fetchone()
+            conn.commit()
+            return {
+                "success": True,
+                "item_name": updated["name"],
+                "previous_quantity": old_qty,
+                "new_quantity": float(updated["quantity"]),
+                "unit": updated["unit"]
+            }
+    except Exception as e:
+        conn.rollback()
+        return {"error": str(e)}
+    finally:
+        conn.close()

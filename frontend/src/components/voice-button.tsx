@@ -26,10 +26,12 @@ function speechCtor() {
 
 export function VoiceButton({
   disabled,
+  lang = "ur-PK",
   onTranscript,
   onCapture,
 }: {
   disabled?: boolean;
+  lang?: string;
   onTranscript?: (text: string) => void;
   onCapture: (audio: Blob | null, mimeType: string, transcript?: string) => void;
 }) {
@@ -46,8 +48,10 @@ export function VoiceButton({
   const finishedRef = useRef(false);
   const captureRef = useRef(onCapture);
   const liveRef = useRef(onTranscript);
+  const langRef = useRef(lang);
   captureRef.current = onCapture;
   liveRef.current = onTranscript;
+  langRef.current = lang;
 
   useEffect(() => {
     return () => {
@@ -78,7 +82,7 @@ export function VoiceButton({
     if (!Ctor) return;
     try {
       const rec = new Ctor() as SpeechRec;
-      rec.lang = "en-US";
+      rec.lang = langRef.current;
       rec.continuous = true;
       rec.interimResults = true;
       rec.onresult = (event) => {
@@ -170,10 +174,10 @@ export function VoiceButton({
         aria-label={recording ? "Stop recording and send" : "Record a voice note"}
         disabled={disabled || pending}
         onClick={recording ? stop : start}
-        className={`relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl transition-colors duration-200 ${
+        className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-[background-color,box-shadow,color] duration-200 ${
           recording
-            ? "bg-[var(--color-destructive)] text-white shadow-[0_0_0_4px_rgba(220,38,38,0.18)]"
-            : "bg-[var(--color-ink)] text-white hover:bg-[#1b3a66]"
+            ? "bg-[var(--color-destructive)] text-white shadow-[0_0_0_4px_rgba(220,38,38,0.16)]"
+            : "bg-[#eef3f9] text-[var(--color-ink)] hover:bg-[#dfe8f4]"
         } disabled:opacity-50`}
       >
         {pending ? (
@@ -186,7 +190,7 @@ export function VoiceButton({
         {recording ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-2xl border border-red-200"
+            className="pointer-events-none absolute inset-0 rounded-full border border-red-200"
             style={{ animation: "pulse-ring 1.1s ease-out infinite" }}
           />
         ) : null}

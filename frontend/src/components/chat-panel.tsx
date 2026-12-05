@@ -8,9 +8,9 @@ import { useShop } from "./shop-provider";
 import { VoiceButton } from "./voice-button";
 
 const SUGGESTIONS = [
+  "Aquafina ki kitni bottles bachi hain?",
   "5 pepsi bottles from john matabl",
   "sold 2 cooking oil 5l",
-  "8 atta 10kg from city mills",
 ];
 
 export function ChatPanel() {
@@ -28,6 +28,7 @@ export function ChatPanel() {
     return firstUser === -1 ? [] : messages.slice(firstUser);
   }, [messages]);
   const started = thread.length > 0;
+  const canSend = Boolean(draft.trim()) && !sending;
 
   useEffect(() => {
     composer.current?.focus();
@@ -48,7 +49,7 @@ export function ChatPanel() {
     const dy = from.top - to.top;
     if (Math.abs(dy) < 6) return;
     el.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }], {
-      duration: 560,
+      duration: 620,
       easing: "cubic-bezier(0.22, 1, 0.36, 1)",
     });
   }, [started]);
@@ -85,7 +86,7 @@ export function ChatPanel() {
 
   const composerFields = (
     <>
-      <div className="mx-auto flex w-full max-w-2xl items-end gap-2">
+      <div className={`composer-bar mx-auto w-full max-w-2xl ${listening ? "is-listening" : ""}`}>
         <VoiceButton
           disabled={sending}
           onTranscript={(text) => {
@@ -129,53 +130,55 @@ export function ChatPanel() {
               void submitLine(draft);
             }
           }}
-          placeholder={listening ? "Listening…" : "5 pepsi bottles from john matabl"}
-          className="max-h-32 min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-[var(--color-border)] bg-white px-4 py-3 text-[15px] shadow-[var(--shadow-sm)] outline-none transition-[border-color,box-shadow] duration-200 focus:border-[var(--color-primary)] focus:shadow-[0_0_0_4px_rgba(37,99,235,0.12)]"
+          placeholder={listening ? "Listening…" : "Type a shop line…"}
+          className="max-h-32 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2.5 text-[15px] outline-none"
         />
         <button
           type="submit"
           disabled={sending}
           aria-label="Send message"
-          className={`flex h-12 min-w-12 items-center justify-center gap-1.5 rounded-2xl px-3.5 font-display text-[13px] font-semibold text-white shadow-[var(--shadow-md)] transition-[background-color,transform] duration-150 active:translate-y-px ${
-            draft.trim()
-              ? "bg-[var(--color-accent)] hover:bg-[#c24a0a]"
+          className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-white transition-[background-color,transform,box-shadow] duration-200 active:translate-y-px ${
+            canSend
+              ? "bg-[var(--color-accent)] shadow-[0_8px_18px_rgba(234,88,12,0.28)] hover:bg-[#c24a0a]"
               : "bg-[var(--color-ink)] hover:bg-[#1b3a66]"
           } disabled:opacity-50`}
         >
           {sending ? <LoaderCircle size={16} className="animate-spin" /> : <ArrowUp size={18} />}
-          <span className="hidden sm:inline">Send</span>
         </button>
       </div>
       <p
-        className={`mx-auto mt-2 max-w-2xl text-[12px] ${
+        className={`mx-auto mt-3 max-w-2xl text-center text-[12px] ${
           error || hint ? "text-[var(--color-destructive)]" : "text-slate-500"
         }`}
         role={error || hint ? "alert" : undefined}
       >
-        {error || hint || "Tap the mic to speak, or type and press Send."}
+        {error || hint || "Mic to speak · Enter to send"}
       </p>
     </>
   );
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-[linear-gradient(180deg,#fffdf8_0%,#f4f1ea_42%)]">
+    <section className="talk-canvas flex min-h-0 min-w-0 flex-1 flex-col">
       <div className={`talk-stage ${started ? "is-chat" : ""}`}>
-        <div className="talk-hero talk-hero-in px-4 pb-6 text-center sm:px-6">
-          <div className="mx-auto flex max-w-lg flex-col items-center">
-            <Logo large />
-            <h1 className="mt-5 font-display text-[28px] font-semibold tracking-tight text-[var(--color-ink)] sm:text-[34px]">
+        <div className="talk-hero px-4 pb-6 pt-4 text-center sm:px-6">
+          <div className="mx-auto flex max-w-xl flex-col items-center">
+            <p className="talk-rise d1 eyebrow">Voice or type · shelf updates live</p>
+            <div className="talk-rise d2 mt-4">
+              <Logo large />
+            </div>
+            <h1 className="talk-rise d3 mt-5 font-display text-[32px] font-semibold tracking-tight text-[var(--color-ink)] sm:text-[40px]">
               Talk the stock in
             </h1>
-            <p className="mt-2 max-w-md text-[15px] leading-6 text-slate-600">
-              Say what came in or sold. One line updates the shelf and the day book — type it or speak it.
+            <p className="talk-rise d4 mt-2 max-w-md text-[16px] leading-7 text-slate-600">
+              One shop line is enough. Say what arrived or sold — Ledger writes the shelf and the day book.
             </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {SUGGESTIONS.map((line) => (
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              {SUGGESTIONS.map((line, index) => (
                 <button
                   key={line}
                   type="button"
                   onClick={() => submitLine(line)}
-                  className="rounded-full border border-[var(--color-border)] bg-white px-3.5 py-2 text-[13px] text-slate-600 shadow-[var(--shadow-sm)] transition-colors duration-150 hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
+                  className={`talk-rise chip d${index + 5}`}
                 >
                   {line}
                 </button>
@@ -185,11 +188,11 @@ export function ChatPanel() {
         </div>
 
         <div ref={scroller} className="talk-thread overflow-x-hidden overflow-y-auto px-4 py-5 sm:px-6">
-          <div className="mx-auto mb-3 flex w-full min-w-0 max-w-2xl justify-end">
+          <div className="mx-auto mb-4 flex w-full min-w-0 max-w-2xl justify-end">
             <button
               type="button"
               onClick={() => void clearChat()}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-white px-3 text-[12px] font-semibold text-slate-600 transition-colors duration-150 hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-white/80 px-3 text-[12px] font-semibold text-slate-600 backdrop-blur-sm transition-colors duration-200 hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
             >
               <RotateCcw size={13} aria-hidden />
               New talk
@@ -202,13 +205,15 @@ export function ChatPanel() {
               return (
                 <article
                   key={message.id}
-                  className={`w-fit max-w-full min-w-0 ${mine ? "self-end" : "self-start"} ${fresh ? "talk-bubble" : ""}`}
+                  className={`w-fit max-w-[min(100%,34rem)] min-w-0 ${mine ? "self-end" : "self-start"} ${
+                    fresh ? (mine ? "talk-bubble-out" : "talk-bubble") : ""
+                  }`}
                 >
                   <div
-                    className={`rounded-2xl px-4 py-3 text-[15px] leading-6 shadow-[var(--shadow-sm)] ${
+                    className={`rounded-[22px] px-4 py-3 text-[15px] leading-6 ${
                       mine
-                        ? "rounded-br-md bg-[var(--color-ink)] text-white"
-                        : "rounded-bl-md border border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+                        ? "rounded-br-md bg-[var(--color-ink)] text-white shadow-[0_10px_24px_rgba(22,50,90,0.18)]"
+                        : "rounded-bl-md border border-[var(--color-border)] bg-white/90 text-[var(--color-foreground)] shadow-[var(--shadow-sm)]"
                     }`}
                   >
                     {message.source === "voice" ? (
@@ -229,9 +234,13 @@ export function ChatPanel() {
               );
             })}
             {sending ? (
-              <p className="talk-bubble flex items-center gap-2 self-start text-[13px] text-slate-500">
-                <LoaderCircle size={14} className="animate-spin" />
-                Writing it in…
+              <p className="talk-bubble flex items-center gap-2 self-start rounded-[22px] border border-[var(--color-border)] bg-white px-4 py-3 text-[13px] text-slate-500">
+                <span className="talk-dots" aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                Writing it in
               </p>
             ) : null}
           </div>
@@ -239,10 +248,10 @@ export function ChatPanel() {
 
         <div
           ref={dock}
-          className={`talk-composer px-3 sm:px-6 ${
+          className={`talk-composer px-4 sm:px-6 ${
             started
-              ? "border-t border-[var(--color-border)] bg-white/90 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] backdrop-blur-md"
-              : "px-4 pb-2"
+              ? "border-t border-[var(--color-border)]/80 bg-white/75 py-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] backdrop-blur-xl"
+              : "talk-rise d8 pb-3"
           }`}
         >
           <form onSubmit={onSubmit}>{composerFields}</form>

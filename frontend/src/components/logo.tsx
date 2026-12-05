@@ -5,12 +5,14 @@ export function Logo({
   compact?: boolean;
   large?: boolean;
 }) {
-  const box = large ? "h-16 w-16 rounded-3xl" : "h-10 w-10 rounded-2xl";
+  const box = large ? "h-14 w-14 rounded-[1.15rem]" : "h-10 w-10 rounded-2xl";
   return (
     <div className={`flex items-center ${large ? "flex-col gap-3" : "gap-2.5"}`}>
       <span
         aria-hidden
-        className={`grid place-items-center bg-[var(--color-ink)] text-[var(--color-card)] shadow-[var(--shadow-md)] ${box}`}
+        className={`grid place-items-center bg-[var(--color-ink)] text-[var(--color-card)] ${
+          large ? "logo-glow shadow-[var(--shadow-lg)]" : "shadow-[var(--shadow-sm)]"
+        } ${box}`}
       >
         <svg width={large ? 28 : 18} height={large ? 28 : 18} viewBox="0 0 18 18" fill="none">
           <rect x="2" y="3" width="14" height="3" rx="0.5" fill="currentColor" />

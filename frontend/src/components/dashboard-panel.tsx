@@ -35,7 +35,7 @@ const labels = {
 };
 
 export function DashboardPanel() {
-  const { user, inventory, history, loading } = useShop();
+  const { user, inventory, history, loading, alerts } = useShop();
   const summary = summarizeShop(inventory, history);
   const today = new Intl.DateTimeFormat("en-GB", {
     weekday: "long",
@@ -121,6 +121,39 @@ export function DashboardPanel() {
           />
         </div>
 
+        {alerts?.eveningReminder ? (
+          <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-950">
+            {alerts.reminderText}
+          </p>
+        ) : null}
+
+        {alerts && alerts.alerts.length > 0 ? (
+          <article className="rounded-2xl border border-[var(--color-border)] bg-white p-4 shadow-[var(--shadow-sm)] sm:p-5">
+            <h2 className="font-display text-[16px] font-semibold text-[var(--color-ink)]">Alerts</h2>
+            <ul className="mt-3 flex flex-col gap-3">
+              {alerts.alerts.map((alert) => (
+                <li key={alert.id} className="border-b border-[var(--color-border)] pb-3 last:border-0 last:pb-0">
+                  <p className="font-display text-[14px] font-semibold text-[var(--color-ink)]">{alert.title}</p>
+                  <p className="text-[13px] text-slate-600">{alert.detail}</p>
+                </li>
+              ))}
+            </ul>
+            {alerts.reorders.length > 0 ? (
+              <div className="mt-4 rounded-xl bg-[#fff8ef] px-3 py-3">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-500">Reorder ideas</p>
+                <ul className="mt-2 flex flex-col gap-1 text-[13px] text-slate-700">
+                  {alerts.reorders.map((row) => (
+                    <li key={row.itemId}>
+                      {row.name}: add {row.suggestQty} ({row.onHand} on hand
+                      {row.supplier ? ` · ${row.supplier}` : ""})
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </article>
+        ) : null}
+
         <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
           <article className="rounded-2xl border border-[var(--color-border)] bg-white p-4 shadow-[var(--shadow-sm)] sm:p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -185,11 +218,8 @@ export function DashboardPanel() {
             </article>
 
             <article className="flex min-h-0 flex-1 flex-col rounded-2xl border border-[var(--color-border)] bg-white p-4 shadow-[var(--shadow-sm)] sm:p-5">
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3">
                 <h2 className="font-display text-[16px] font-semibold text-[var(--color-ink)]">Latest moves</h2>
-                <Link href="/desk/history" className="text-[12px] font-semibold text-[var(--color-primary)]">
-                  Open book
-                </Link>
               </div>
               {summary.recent.length === 0 ? (
                 <p className="py-6 text-[14px] text-slate-500">Nothing written yet.</p>

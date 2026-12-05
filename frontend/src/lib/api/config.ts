@@ -32,6 +32,17 @@ export function getApiBaseUrl() {
 }
 
 const DEFAULT_AGENT_CHAT_URL = "https://ai-inventory-pied.vercel.app/chat";
+const DEFAULT_KHATA_URL = "https://khata-khaki.vercel.app";
+
+/** Inventory guardrails API (dashboard, shelf, logs, ingest). Empty disables it. */
+export function getKhataBaseUrl() {
+  if (process.env.KHATA_API_URL === "") return "";
+  return (process.env.KHATA_API_URL ?? DEFAULT_KHATA_URL).replace(/\/$/, "");
+}
+
+export function isKhataLive() {
+  return getKhataBaseUrl().length > 0;
+}
 
 /** Shop chat agent. An empty AGENT_CHAT_URL keeps the local mock replies. */
 export function getAgentChatUrl() {

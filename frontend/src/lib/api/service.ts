@@ -9,7 +9,14 @@ import type {
 } from "../types";
 import { agentChatTurn } from "./agent-chat";
 import { backendFetch } from "./backend";
-import { getAgentChatUrl, isLiveBackend } from "./config";
+import { getAgentChatUrl, isKhataLive, isLiveBackend } from "./config";
+import {
+  adjustKhataStock,
+  fetchKhataAlerts,
+  fetchKhataHistory,
+  fetchKhataInventory,
+  lookupKhataItem,
+} from "./khata";
 import {
   mockChatTurn,
   mockClearMessages,
@@ -77,11 +84,17 @@ export async function logoutUser(token?: string | null) {
   });
 }
 
+async function withKhataShelf(turn: ChatTurnResponse): Promise<ChatTurnResponse> {
+  if (!isKhataLive()) return turn;
+  const [inventory, history] = await Promise.all([fetchKhataInventory(), fetchKhataHistory()]);
+  return { ...turn, inventory, history };
+}
+
 export async function sendChatMessage(
   text: string,
   token?: string | null,
 ): Promise<ChatTurnResponse> {
-  if (getAgentChatUrl()) return agentChatTurn(text, "text");
+  if (getAgentChatUrl()) return withKhataShelf(await agentChatTurn(text, "text"));
   if (!isLiveBackend()) return mockChatTurn(text, "text");
   return backendFetch("/chat/messages", {
     method: "POST",
@@ -101,7 +114,7 @@ export async function sendChatVoice(
     if (!spoken) {
       throw new Error("The mic did not catch any words. Try again, or type the line.");
     }
-    return agentChatTurn(spoken, "voice");
+    return withKhataShelf(await agentChatTurn(spoken, "voice"));
   }
   if (!isLiveBackend()) {
     return mockChatTurn(
@@ -121,6 +134,7 @@ export async function sendChatVoice(
 }
 
 export async function fetchInventory(token?: string | null) {
+  if (isKhataLive()) return fetchKhataInventory();
   if (!isLiveBackend()) return mockInventory();
   return backendFetch("/inventory", {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -128,6 +142,7 @@ export async function fetchInventory(token?: string | null) {
 }
 
 export async function fetchHistory(token?: string | null) {
+  if (isKhataLive()) return fetchKhataHistory();
   if (!isLiveBackend()) return mockHistory();
   return backendFetch("/history", {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -168,6 +183,7 @@ export async function confirmBill(draft: BillDraft) {
 }
 
 export async function adjustStock(itemId: string, delta: number) {
+  if (isKhataLive()) return adjustKhataStock(itemId, delta);
   if (!isLiveBackend()) return mockAdjustStock(itemId, delta);
   return backendFetch("/stock/adjust", {
     method: "POST",
@@ -191,6 +207,7 @@ export async function checkShelfPhoto(fileName: string) {
 }
 
 export async function fetchAlerts(): Promise<AlertsPayload> {
+  if (isKhataLive()) return fetchKhataAlerts();
   if (!isLiveBackend()) return mockAlerts();
   return backendFetch("/alerts");
 }
@@ -206,6 +223,7 @@ export async function fetchCustomerMessages() {
 }
 
 export async function lookupBarcode(code: string) {
+  if (isKhataLive()) return lookupKhataItem(code);
   if (!isLiveBackend()) return mockLookupBarcode(code);
   return backendFetch("/barcode/lookup", { method: "POST", body: JSON.stringify({ code }) });
 }

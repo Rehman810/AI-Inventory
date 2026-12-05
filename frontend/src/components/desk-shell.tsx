@@ -3,16 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Home,
   LayoutDashboard,
   MessageSquare,
   MoreHorizontal,
   Package,
+  PanelLeft,
+  PanelLeftClose,
   ScanLine,
   ShoppingBag,
 } from "lucide-react";
+import { useState } from "react";
 import { BRAND_NAME } from "@/lib/brand";
 import { Logo } from "./logo";
 import { useShop } from "./shop-provider";
+
+const DESK_NAV_KEY = "ledger_desk_nav_collapsed";
 
 const desktopTabs = [
   { href: "/desk", label: "Talk", hint: "Chat & voice", icon: MessageSquare },
@@ -54,10 +60,39 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, loading } = useShop();
   const hint = hints[pathname] ?? "Keep the book with the shop";
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem(DESK_NAV_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  function toggleNav() {
+    setCollapsed((value) => {
+      const next = !value;
+      try {
+        window.localStorage.setItem(DESK_NAV_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="flex items-center gap-3 border-b border-[var(--color-border)]/80 bg-white/80 px-4 py-3 backdrop-blur-xl">
+      <header className="flex items-center gap-2.5 border-b border-[var(--color-border)]/80 bg-white/80 px-4 py-3 backdrop-blur-xl sm:gap-3">
+        <button
+          type="button"
+          onClick={toggleNav}
+          className="desk-rail-toggle"
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+          aria-expanded={!collapsed}
+        >
+          {collapsed ? <PanelLeft size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
+        </button>
         <Logo compact />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-[16px] font-semibold tracking-tight text-[var(--color-ink)]">
@@ -75,8 +110,8 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-[236px] shrink-0 overflow-y-auto border-r border-[var(--color-border)]/80 bg-white/55 lg:block">
-          <nav className="flex flex-col gap-1 p-3">
+        <aside className={`desk-aside ${collapsed ? "is-collapsed" : ""}`}>
+          <nav className="desk-aside-nav" aria-label="Desk">
             {desktopTabs.map((tab) => {
               const active = isActive(pathname, tab.href);
               const Icon = tab.icon;
@@ -84,29 +119,28 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={tab.href}
                   href={tab.href}
-                  className={`flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2 transition-[background-color,color,box-shadow] duration-200 ${
-                    active
-                      ? "bg-[var(--color-ink)] text-white shadow-[var(--shadow-md)]"
-                      : "text-slate-600 hover:bg-white/90"
-                  }`}
+                  title={collapsed ? tab.label : undefined}
+                  className={`desk-nav-link ${active ? "is-active" : ""}`}
                 >
-                  <span
-                    className={`grid h-8 w-8 place-items-center rounded-xl ${
-                      active ? "bg-white/12" : "bg-[#eef3f9]"
-                    }`}
-                  >
+                  <span className="desk-nav-icon">
                     <Icon size={16} aria-hidden />
                   </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-[14px] font-semibold">{tab.label}</span>
-                    <span className={`text-[11px] ${active ? "text-white/65" : "text-slate-500"}`}>
-                      {tab.hint}
-                    </span>
+                  <span className="desk-nav-copy">
+                    <span className="desk-nav-title">{tab.label}</span>
+                    <span className="desk-nav-hint">{tab.hint}</span>
                   </span>
                 </Link>
               );
             })}
           </nav>
+          <div className="desk-aside-foot">
+            <Link href="/" className="desk-home-link" title={collapsed ? "Go to home" : undefined}>
+              <span className="desk-nav-icon">
+                <Home size={16} aria-hidden />
+              </span>
+              <span className="desk-home-label">Go to home</span>
+            </Link>
+          </div>
         </aside>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col pb-16 lg:pb-0">{children}</main>
       </div>
@@ -132,6 +166,14 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+
+      <Link
+        href="/"
+        className="fixed bottom-[calc(3.65rem+env(safe-area-inset-bottom))] left-3 z-20 inline-flex h-11 items-center gap-2 rounded-full border border-[var(--color-border)] bg-white/95 px-3 text-[12px] font-semibold text-slate-600 shadow-[var(--shadow-md)] backdrop-blur-sm transition-colors hover:border-[var(--color-ink)] hover:text-[var(--color-ink)] lg:hidden"
+      >
+        <Home size={16} aria-hidden />
+        Home
+      </Link>
     </div>
   );
 }

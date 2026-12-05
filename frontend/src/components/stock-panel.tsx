@@ -72,19 +72,16 @@ export function StockPanel() {
         </div>
 
         <div className="stock-toolbar">
-          <label className="relative min-w-0 flex-1">
+          <label className="stock-search-wrap">
             <span className="sr-only">Search stock</span>
-            <Search
-              size={16}
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
-              aria-hidden
-            />
+            <Search size={16} className="stock-search-icon" aria-hidden />
             <input
-              type="search"
+              type="text"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search name or supplier…"
-              className="stock-search w-full pl-10 outline-none"
+              className="stock-search"
+              autoComplete="off"
             />
           </label>
           <label className="sr-only" htmlFor="stock-sort">

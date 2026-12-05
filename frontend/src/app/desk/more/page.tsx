@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { LayoutDashboard, ScanLine } from "lucide-react";
+import { Home, LayoutDashboard, ScanLine } from "lucide-react";
 
 const links = [
+  { href: "/", label: "Go to home", hint: "Ledger AI landing", icon: Home },
   { href: "/desk/board", label: "Board", hint: "Alerts, mix, today’s book", icon: LayoutDashboard },
   { href: "/desk/scan", label: "Scan", hint: "Barcode lookup", icon: ScanLine },
 ];
